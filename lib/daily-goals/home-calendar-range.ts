@@ -76,3 +76,61 @@ export function isDateInMonth(
   const end = parseLocalDate(monthEnd);
   return date >= start && date <= end;
 }
+
+/** First local calendar day (YYYY-MM-DD) of the month containing `iso`. */
+export function monthStartForLocalDate(iso: string): string {
+  const date = parseLocalDate(iso);
+  return localActivityDate(new Date(date.getFullYear(), date.getMonth(), 1));
+}
+
+export function currentMonthStart(): string {
+  const now = new Date();
+  return localActivityDate(new Date(now.getFullYear(), now.getMonth(), 1));
+}
+
+/** First local calendar month the user may view (signup month). */
+export function earliestViewableMonthStart(signupCreatedAtIso: string): string {
+  return monthStartForLocalDate(localActivityDate(new Date(signupCreatedAtIso)));
+}
+
+export function homeGoalCalendarLayoutForMonthStart(
+  monthStartIso: string,
+): HomeGoalCalendarLayout {
+  const anchor = parseLocalDate(monthStartIso);
+  return homeGoalCalendarLayout(anchor);
+}
+
+export function addMonthsToMonthStart(
+  monthStartIso: string,
+  deltaMonths: number,
+): string {
+  const anchor = parseLocalDate(monthStartIso);
+  return localActivityDate(
+    new Date(anchor.getFullYear(), anchor.getMonth() + deltaMonths, 1),
+  );
+}
+
+function yearMonthKey(monthStartIso: string): string {
+  return monthStartIso.slice(0, 7);
+}
+
+export function isMonthStartWithinBounds(
+  monthStartIso: string,
+  earliestMonthStart: string,
+  latestMonthStart: string,
+): boolean {
+  const ym = yearMonthKey(monthStartIso);
+  return ym >= yearMonthKey(earliestMonthStart) && ym <= yearMonthKey(latestMonthStart);
+}
+
+export function homeGoalCalendarMonthNavigation(
+  monthStartIso: string,
+  earliestMonthStart: string,
+  latestMonthStart: string,
+): { canGoPrevious: boolean; canGoNext: boolean } {
+  const ym = yearMonthKey(monthStartIso);
+  return {
+    canGoPrevious: ym > yearMonthKey(earliestMonthStart),
+    canGoNext: ym < yearMonthKey(latestMonthStart),
+  };
+}

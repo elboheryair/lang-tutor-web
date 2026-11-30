@@ -1,14 +1,20 @@
 "use client";
 
+import { fetchHomeGoalCalendarMonth } from "@/app/(authenticated)/dashboard/actions";
 import {
   overallStatusLabel,
   type DailyGoalDayStatus,
   type DailyGoalOverallStatus,
 } from "@/lib/daily-goals/day-status";
 import { formatHomeGoalCalendarDayHeading } from "@/lib/daily-goals/home-calendar-format";
-import { isDateInMonth } from "@/lib/daily-goals/home-calendar-range";
+import {
+  addMonthsToMonthStart,
+  homeGoalCalendarMonthNavigation,
+  isDateInMonth,
+} from "@/lib/daily-goals/home-calendar-range";
 import { localActivityDate } from "@/lib/analytics/activity-date";
 import type { DailyGoalsPreferences } from "@/lib/daily-goals/preferences";
+import type { LearningLanguageCode } from "@/lib/languages";
 import {
   useCallback,
   useEffect,
@@ -16,6 +22,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
 } from "react";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -27,7 +34,56 @@ type HomeGoalCalendarProps = {
   dayStatuses: DailyGoalDayStatus[];
   dailyGoals: DailyGoalsPreferences;
   languageSelected: boolean;
+  languageCode: LearningLanguageCode | null;
+  earliestMonthStart: string;
+  latestMonthStart: string;
 };
+
+function MonthNavButton({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: "previous" | "next";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const label =
+    direction === "previous" ? "Previous month" : "Next month";
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-label={label}
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 text-zinc-200 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-400 disabled:cursor-not-allowed disabled:border-white/5 disabled:text-zinc-600 disabled:hover:bg-transparent disabled:hover:text-zinc-600"
+    >
+      <svg
+        aria-hidden
+        className="h-4 w-4"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
+        {direction === "previous" ? (
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15 19l-7-7 7-7"
+          />
+        ) : (
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M9 5l7 7-7 7"
+          />
+        )}
+      </svg>
+    </button>
+  );
+}
 
 function cellTone(overall: DailyGoalOverallStatus, inMonth: boolean): string {
   if (!inMonth) {
@@ -97,6 +153,9 @@ export function HomeGoalCalendar({
   dayStatuses,
   dailyGoals,
   languageSelected,
+  languageCode,
+  earliestMonthStart,
+  latestMonthStart,
 }: HomeGoalCalendarProps) {
   const sectionId = useId();
   const rootRef = useRef<HTMLElement>(null);
@@ -104,10 +163,62 @@ export function HomeGoalCalendar({
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const [focusedDate, setFocusedDate] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [view, setView] = useState({
+    monthLabel,
+    monthStart,
+    monthEnd,
+    dayStatuses,
+  });
+
+  const { canGoPrevious, canGoNext } = homeGoalCalendarMonthNavigation(
+    view.monthStart,
+    earliestMonthStart,
+    latestMonthStart,
+  );
+
+  const changeMonth = useCallback(
+    (deltaMonths: -1 | 1) => {
+      if (!languageCode) return;
+      if (deltaMonths === -1 && !canGoPrevious) return;
+      if (deltaMonths === 1 && !canGoNext) return;
+
+      const targetMonthStart = addMonthsToMonthStart(view.monthStart, deltaMonths);
+      setFetchError(null);
+      startTransition(() => {
+        void (async () => {
+          const result = await fetchHomeGoalCalendarMonth(
+            targetMonthStart,
+            languageCode,
+          );
+          if (!result.ok) {
+            setFetchError(result.error);
+            return;
+          }
+          setView({
+            monthLabel: result.monthLabel,
+            monthStart: result.monthStart,
+            monthEnd: result.monthEnd,
+            dayStatuses: result.dayStatuses,
+          });
+          setSelectedDate(null);
+          setHoveredDate(null);
+          setFocusedDate(null);
+        })();
+      });
+    },
+    [
+      canGoNext,
+      canGoPrevious,
+      languageCode,
+      view.monthStart,
+    ],
+  );
 
   const statusByDate = useMemo(
-    () => new Map(dayStatuses.map((row) => [row.date, row])),
-    [dayStatuses],
+    () => new Map(view.dayStatuses.map((row) => [row.date, row])),
+    [view.dayStatuses],
   );
 
   const tooltipDate = hoveredDate ?? focusedDate ?? selectedDate;
@@ -152,8 +263,32 @@ export function HomeGoalCalendar({
               : "Choose a learning language above to see goal history."}
           </p>
         </div>
-        <p className="text-sm font-medium text-indigo-200">{monthLabel}</p>
+        <div
+          className="flex items-center gap-2"
+          aria-live="polite"
+          aria-busy={isPending}
+        >
+          <MonthNavButton
+            direction="previous"
+            disabled={!languageSelected || !canGoPrevious || isPending}
+            onClick={() => changeMonth(-1)}
+          />
+          <p className="min-w-[9.5rem] text-center text-sm font-medium text-indigo-200">
+            {view.monthLabel}
+          </p>
+          <MonthNavButton
+            direction="next"
+            disabled={!languageSelected || !canGoNext || isPending}
+            onClick={() => changeMonth(1)}
+          />
+        </div>
       </div>
+
+      {fetchError ? (
+        <p className="mt-4 text-sm text-amber-200/90" role="alert">
+          {fetchError}
+        </p>
+      ) : null}
 
       {!languageSelected ? (
         <p className="mt-6 text-sm text-zinc-500">
@@ -171,8 +306,12 @@ export function HomeGoalCalendar({
           </div>
 
           <div className="mt-1 grid grid-cols-7 gap-1">
-            {dayStatuses.map((status) => {
-              const inMonth = isDateInMonth(status.date, monthStart, monthEnd);
+            {view.dayStatuses.map((status) => {
+              const inMonth = isDateInMonth(
+                status.date,
+                view.monthStart,
+                view.monthEnd,
+              );
               const dayNum = Number(status.date.slice(8, 10));
               const isToday = status.date === today;
               const isSelected = selectedDate === status.date;

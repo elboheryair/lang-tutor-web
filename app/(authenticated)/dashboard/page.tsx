@@ -6,7 +6,11 @@ import { LanguageSelector } from "@/components/language-selector";
 import { getCommunityWordsReadWeek } from "@/lib/community-stats";
 import { listDailyReadingMetrics } from "@/lib/analytics/daily-stats";
 import { buildHomeGoalCalendarDayStatuses } from "@/lib/daily-goals/day-status";
-import { homeGoalCalendarLayout } from "@/lib/daily-goals/home-calendar-range";
+import {
+  currentMonthStart,
+  earliestViewableMonthStart,
+  homeGoalCalendarLayout,
+} from "@/lib/daily-goals/home-calendar-range";
 import { normalizeDailyGoalsPreferences } from "@/lib/daily-goals/preferences";
 import { getDailyGoalsPreferences } from "@/lib/daily-goals/goals-preferences";
 import { HomeGoalCalendar } from "@/components/home-goal-calendar";
@@ -42,6 +46,8 @@ async function DashboardContent() {
   const normalizedGoals = normalizeDailyGoalsPreferences(dailyGoalsPreferences);
   const showHomeGoalCalendar = getShowHomeGoalCalendarFromProfile(profile);
 
+  const signupMonthStart = earliestViewableMonthStart(user.created_at);
+  const latestMonthStart = currentMonthStart();
   let calendarLayout = homeGoalCalendarLayout();
   let calendarDayStatuses: ReturnType<typeof buildHomeGoalCalendarDayStatuses> =
     [];
@@ -81,12 +87,16 @@ async function DashboardContent() {
       />
       {showHomeGoalCalendar ? (
         <HomeGoalCalendar
+          key={initialLanguageCode ?? "no-language"}
           monthLabel={calendarLayout.monthLabel}
           monthStart={calendarLayout.monthStart}
           monthEnd={calendarLayout.monthEnd}
           dayStatuses={calendarDayStatuses}
           dailyGoals={normalizedGoals}
           languageSelected={initialLanguageCode != null}
+          languageCode={initialLanguageCode}
+          earliestMonthStart={signupMonthStart}
+          latestMonthStart={latestMonthStart}
         />
       ) : null}
       <DailyGoalsWellness initialPreferences={dailyGoalsPreferences} />
