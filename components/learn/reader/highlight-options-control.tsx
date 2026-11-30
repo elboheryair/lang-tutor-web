@@ -1,5 +1,6 @@
 "use client";
 
+import { GoalAchievementEffect } from "@/components/learn/reader/goal-achievement-effect";
 import { ShortcutTooltip } from "@/components/learn/reader/shortcut-tooltip";
 import type { HighlightOptions } from "@/lib/reader/types";
 import { useEffect, useId, useRef, useState } from "react";
@@ -38,6 +39,7 @@ type HighlightOptionsControlProps = {
   onChange: (value: HighlightOptions) => void;
   isDark: boolean;
   selectTriggerClass: string;
+  achievementActive?: boolean;
 };
 
 export function HighlightOptionsControl({
@@ -45,6 +47,7 @@ export function HighlightOptionsControl({
   onChange,
   isDark,
   selectTriggerClass,
+  achievementActive = false,
 }: HighlightOptionsControlProps) {
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -73,25 +76,30 @@ export function HighlightOptionsControl({
 
   return (
     <div ref={rootRef} className="relative">
-      <ShortcutTooltip label="Line styling" isDark={isDark}>
-        <button
-          type="button"
-          id={`${menuId}-trigger`}
-          aria-haspopup="true"
-          aria-expanded={open}
-          aria-controls={`${menuId}-panel`}
-          onClick={() => setOpen((prev) => !prev)}
-          className={`${selectTriggerClass} inline-flex min-w-[10.5rem] items-center justify-between gap-2 text-left`}
-        >
-          <span className="truncate">
-            <span className="font-medium">Line styling</span>
-            <span className="opacity-70"> · {summarizeHighlightOptions(value)}</span>
-          </span>
-          <span aria-hidden className="shrink-0 text-xs opacity-60">
-            ▾
-          </span>
-        </button>
-      </ShortcutTooltip>
+      <GoalAchievementEffect
+        active={achievementActive}
+        variant="lines"
+      >
+        <ShortcutTooltip label="Line styling" isDark={isDark}>
+          <button
+            type="button"
+            id={`${menuId}-trigger`}
+            aria-haspopup="true"
+            aria-expanded={open}
+            aria-controls={`${menuId}-panel`}
+            onClick={() => setOpen((prev) => !prev)}
+            className={`reader-goal-border-target ${isDark ? "reader-goal-border-rest-dark" : "reader-goal-border-rest-light"} ${selectTriggerClass} inline-flex min-w-[10.5rem] items-center justify-between gap-2 text-left`}
+          >
+            <span className="truncate">
+              <span className="font-medium">Line styling</span>
+              <span className="opacity-70"> · {summarizeHighlightOptions(value)}</span>
+            </span>
+            <span aria-hidden className="shrink-0 text-xs opacity-60">
+              ▾
+            </span>
+          </button>
+        </ShortcutTooltip>
+      </GoalAchievementEffect>
 
       {open && (
         <div

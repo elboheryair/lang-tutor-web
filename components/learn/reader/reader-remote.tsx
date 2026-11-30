@@ -9,6 +9,64 @@ type ReaderRemoteProps = {
   canGoNext: boolean;
 };
 
+const navButtonClass =
+  "flex h-11 w-11 items-center justify-center rounded-xl text-zinc-300 transition hover:bg-white/10 hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-30";
+
+const navIconClass = "h-5 w-5";
+
+function ChevronLeftIcon() {
+  return (
+    <svg
+      aria-hidden
+      className={navIconClass}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg
+      aria-hidden
+      className={navIconClass}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg
+      aria-hidden
+      className="h-[1.35rem] w-[1.35rem]"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <line x1="12" x2="12" y1="19" y2="22" />
+    </svg>
+  );
+}
+
 export function ReaderRemote({
   onPrevious,
   onRecord,
@@ -18,7 +76,7 @@ export function ReaderRemote({
 }: ReaderRemoteProps) {
   return (
     <div className="flex justify-center" aria-label="Line navigation">
-      <div className="relative flex items-center justify-center gap-0">
+      <div className="inline-flex items-center gap-1 rounded-2xl border border-white/10 bg-zinc-900/75 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md">
         <ShortcutTooltip
           label="Previous line"
           shortcut={READER_SHORTCUTS.previousLine}
@@ -28,30 +86,36 @@ export function ReaderRemote({
             onClick={onPrevious}
             disabled={!canGoPrevious}
             aria-label="Previous line"
-            className="relative z-10 flex h-14 w-14 -translate-y-1 items-center justify-center rounded-full border-2 border-indigo-400/40 bg-indigo-600 text-sm font-semibold text-white shadow-lg shadow-indigo-900/40 transition hover:bg-indigo-500 disabled:opacity-40 sm:h-16 sm:w-16"
+            className={`${navButtonClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900`}
           >
-            ‹
+            <ChevronLeftIcon />
           </button>
         </ShortcutTooltip>
+
+        <div className="mx-0.5 h-7 w-px bg-white/10" aria-hidden />
+
         <ShortcutTooltip label="Record" shortcut={READER_SHORTCUTS.record}>
           <button
             type="button"
             onClick={onRecord}
             aria-label="Record repetition"
-            className="relative z-20 -mx-3 flex h-16 w-16 items-center justify-center rounded-full border-4 border-zinc-950 bg-rose-500 text-xs font-bold uppercase tracking-wide text-white shadow-xl ring-4 ring-rose-500/30 transition hover:bg-rose-400 sm:h-[4.5rem] sm:w-[4.5rem]"
+            className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-md shadow-rose-950/35 transition hover:from-rose-400 hover:to-rose-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
           >
-            Rec
+            <MicIcon />
           </button>
         </ShortcutTooltip>
+
+        <div className="mx-0.5 h-7 w-px bg-white/10" aria-hidden />
+
         <ShortcutTooltip label="Next line" shortcut={READER_SHORTCUTS.nextLine}>
           <button
             type="button"
             onClick={onNext}
             disabled={!canGoNext}
             aria-label="Next line"
-            className="relative z-10 flex h-14 w-14 -translate-y-1 items-center justify-center rounded-full border-2 border-indigo-400/40 bg-indigo-600 text-sm font-semibold text-white shadow-lg shadow-indigo-900/40 transition hover:bg-indigo-500 disabled:opacity-40 sm:h-16 sm:w-16"
+            className={`${navButtonClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900`}
           >
-            ›
+            <ChevronRightIcon />
           </button>
         </ShortcutTooltip>
       </div>

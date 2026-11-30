@@ -9,6 +9,11 @@ import {
   type GraphVisibility,
 } from "@/lib/analytics/graph-panels";
 import {
+  DEFAULT_DAILY_GOAL_OVERLAY,
+  normalizeDailyGoalOverlay,
+  type DailyGoalOverlayVisibility,
+} from "@/lib/analytics/daily-goal-overlay";
+import {
   normalizeDualMetricSeriesMode,
   type DualMetricSeriesMode,
 } from "@/lib/analytics/metric-series";
@@ -42,6 +47,7 @@ export type AnalyticsPreferences = {
   chartCellSize: number;
   graphOrder: AnalyticsGraphId[];
   graphVisible: GraphVisibility;
+  dailyGoalOverlay: DailyGoalOverlayVisibility;
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,6 +81,7 @@ export function defaultAnalyticsPreferences(): AnalyticsPreferences {
     chartCellSize: ANALYTICS_CELL_SIZE_DEFAULT,
     graphOrder: [...DEFAULT_GRAPH_ORDER],
     graphVisible: { ...DEFAULT_GRAPH_VISIBILITY },
+    dailyGoalOverlay: { ...DEFAULT_DAILY_GOAL_OVERLAY },
   };
 }
 
@@ -111,6 +118,7 @@ export function normalizeAnalyticsPreferences(
     ),
     graphOrder: normalizeGraphOrder(input.graphOrder),
     graphVisible: normalizeGraphVisibility(input.graphVisible),
+    dailyGoalOverlay: normalizeDailyGoalOverlay(input.dailyGoalOverlay),
   };
 }
 

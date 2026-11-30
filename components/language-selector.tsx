@@ -70,7 +70,7 @@ export function LanguageSelector({
 
   return (
     <section
-      className="mt-10 max-w-xl rounded-2xl border border-white/10 bg-white/5 p-6"
+      className="w-full rounded-2xl border border-white/10 bg-white/5 p-6"
       aria-labelledby={`${selectId}-heading`}
     >
       <h2

@@ -18,12 +18,20 @@ import {
   type DateRangePreset,
 } from "@/lib/analytics/date-range";
 import {
+  normalizeDailyGoalOverlay,
+  type DailyGoalOverlayId,
+} from "@/lib/analytics/daily-goal-overlay";
+import {
   clampChartCellSize,
   normalizeAnalyticsPreferences,
   writeAnalyticsPreferencesToStorage,
   type AnalyticsPreferences,
 } from "@/lib/analytics/preferences";
 import type { DailyReadingMetrics } from "@/lib/analytics/types";
+import {
+  normalizeDailyGoalsPreferences,
+  type DailyGoalsPreferences,
+} from "@/lib/daily-goals/preferences";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -31,13 +39,19 @@ type AnalyticsPageViewProps = {
   languageName: string;
   languageFlag: string;
   initialPreferences: AnalyticsPreferences;
+  dailyGoals: DailyGoalsPreferences;
 };
 
 export function AnalyticsPageView({
   languageName,
   languageFlag,
   initialPreferences,
+  dailyGoals: initialDailyGoals,
 }: AnalyticsPageViewProps) {
+  const dailyGoals = useMemo(
+    () => normalizeDailyGoalsPreferences(initialDailyGoals),
+    [initialDailyGoals],
+  );
   const normalizedInitial = useMemo(
     () => normalizeAnalyticsPreferences(initialPreferences),
     [initialPreferences],
@@ -162,6 +176,18 @@ export function AnalyticsPageView({
     [],
   );
 
+  const toggleDailyGoalOverlay = useCallback((overlayId: DailyGoalOverlayId) => {
+    setPreferences((current) =>
+      normalizeAnalyticsPreferences({
+        ...current,
+        dailyGoalOverlay: normalizeDailyGoalOverlay({
+          ...current.dailyGoalOverlay,
+          [overlayId]: !current.dailyGoalOverlay[overlayId],
+        }),
+      }),
+    );
+  }, []);
+
   const empty = !loading && !hasAnyActivity(series);
   const today = localActivityDate();
 
@@ -185,24 +211,16 @@ export function AnalyticsPageView({
       </header>
 
       <div className="mt-10 space-y-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm ${ui.chip}`}
-            >
-              <span aria-hidden>{languageFlag}</span>
-              {languageName}
-            </p>
-            <p className={`mt-3 text-sm ${ui.muted}`}>
-              Metrics below apply only to this learning language.
-            </p>
-          </div>
-          <Link
-            href="/learn/source"
-            className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition ${ui.primaryButton}`}
+        <div>
+          <p
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm ${ui.chip}`}
           >
-            Back to sources
-          </Link>
+            <span aria-hidden>{languageFlag}</span>
+            {languageName}
+          </p>
+          <p className={`mt-3 text-sm ${ui.muted}`}>
+            Metrics below apply only to this learning language.
+          </p>
         </div>
 
         <DateRangeControl
@@ -224,6 +242,9 @@ export function AnalyticsPageView({
           theme={preferences.theme}
           graphVisible={preferences.graphVisible}
           onToggle={toggleGraphVisibility}
+          dailyGoals={dailyGoals}
+          dailyGoalOverlay={preferences.dailyGoalOverlay}
+          onToggleDailyGoalOverlay={toggleDailyGoalOverlay}
         />
 
         {error ? (
@@ -261,6 +282,7 @@ export function AnalyticsPageView({
               theme={preferences.theme}
               preferences={preferences}
               onPreferencesChange={updatePreferences}
+              dailyGoals={dailyGoals}
             />
           </>
         )}

@@ -1,9 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
+import {
+  normalizeUiLanguage,
+  type UiLanguageCode,
+} from "@/lib/ui-language";
 
 export type Profile = {
   id: string;
   nickname: string;
   selected_language: string | null;
+  interface_language: string;
+  show_home_goal_calendar: boolean;
   updated_at: string;
 };
 
@@ -11,7 +17,9 @@ export async function getProfileForUser(userId: string): Promise<Profile | null>
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, nickname, selected_language, updated_at")
+    .select(
+      "id, nickname, selected_language, interface_language, show_home_goal_calendar, updated_at",
+    )
     .eq("id", userId)
     .maybeSingle();
 
@@ -20,7 +28,75 @@ export async function getProfileForUser(userId: string): Promise<Profile | null>
     return null;
   }
 
-  return data;
+  if (!data) {
+    return null;
+  }
+
+  return {
+    ...data,
+    interface_language: data.interface_language ?? "en",
+    show_home_goal_calendar: data.show_home_goal_calendar ?? true,
+  };
+}
+
+export function getShowHomeGoalCalendarFromProfile(
+  profile: Pick<Profile, "show_home_goal_calendar"> | null | undefined,
+): boolean {
+  if (!profile) return true;
+  return profile.show_home_goal_calendar !== false;
+}
+
+export function getInterfaceLanguageFromProfile(
+  profile: Pick<Profile, "interface_language"> | null | undefined,
+): UiLanguageCode {
+  return normalizeUiLanguage(profile?.interface_language);
+}
+
+export async function saveProfileFields(
+  userId: string,
+  fields: {
+    nickname: string;
+    interfaceLanguage: UiLanguageCode;
+    showHomeGoalCalendar: boolean;
+  },
+): Promise<
+  | {
+      ok: true;
+      nickname: string;
+      interfaceLanguage: UiLanguageCode;
+      showHomeGoalCalendar: boolean;
+    }
+  | { ok: false; error: string }
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .upsert(
+      {
+        id: userId,
+        nickname: fields.nickname,
+        interface_language: fields.interfaceLanguage,
+        show_home_goal_calendar: fields.showHomeGoalCalendar,
+      },
+      { onConflict: "id" },
+    )
+    .select("nickname, interface_language, show_home_goal_calendar")
+    .single();
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  if (!data) {
+    return { ok: false, error: "No profile row was saved." };
+  }
+
+  return {
+    ok: true,
+    nickname: data.nickname,
+    interfaceLanguage: normalizeUiLanguage(data.interface_language),
+    showHomeGoalCalendar: data.show_home_goal_calendar ?? true,
+  };
 }
 
 export async function saveProfileNickname(

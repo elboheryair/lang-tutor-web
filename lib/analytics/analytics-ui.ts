@@ -21,6 +21,9 @@ export type AnalyticsUiClasses = {
   chartToggle: string;
   readAccent: string;
   recordedAccent: string;
+  goalOverlayButtonActive: string;
+  goalOverlayButtonIdle: string;
+  goalOverlayButtonDisabled: string;
 };
 
 export function analyticsUiClasses(theme: AnalyticsTheme): AnalyticsUiClasses {
@@ -47,6 +50,11 @@ export function analyticsUiClasses(theme: AnalyticsTheme): AnalyticsUiClasses {
       chartToggle: "border-zinc-300 text-zinc-700 hover:bg-zinc-100",
       readAccent: "text-blue-600",
       recordedAccent: "text-emerald-600",
+      goalOverlayButtonActive: "bg-teal-100 text-teal-900",
+      goalOverlayButtonIdle:
+        "text-zinc-600 hover:bg-teal-50 hover:text-teal-800",
+      goalOverlayButtonDisabled:
+        "cursor-not-allowed text-zinc-400 opacity-60 hover:bg-transparent",
     };
   }
 
@@ -72,5 +80,9 @@ export function analyticsUiClasses(theme: AnalyticsTheme): AnalyticsUiClasses {
     chartToggle: "border-white/15 text-zinc-200 hover:bg-white/10",
     readAccent: "text-blue-300",
     recordedAccent: "text-emerald-300",
+    goalOverlayButtonActive: "bg-teal-500/20 text-teal-100",
+    goalOverlayButtonIdle: "text-zinc-400 hover:bg-teal-500/10 hover:text-teal-100",
+    goalOverlayButtonDisabled:
+      "cursor-not-allowed text-zinc-600 opacity-50 hover:bg-transparent",
   };
 }

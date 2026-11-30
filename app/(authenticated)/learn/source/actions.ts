@@ -7,7 +7,7 @@ import { isLearningLanguageCode } from "@/lib/languages";
 import {
   createUserDocument,
   deleteUserDocument,
-  lockFinishedDocumentSession,
+  lockDocumentSession,
 } from "@/lib/user-documents";
 import { createClient } from "@/lib/supabase/server";
 import { connection } from "next/server";
@@ -179,12 +179,14 @@ export async function lockSavedDocument(
     return { ok: false, error: "Missing document." };
   }
 
-  const result = await lockFinishedDocumentSession(user.id, trimmed);
+  const result = await lockDocumentSession(user.id, trimmed);
   if (!result.ok) {
     return result;
   }
 
   revalidatePath("/learn/source");
   revalidatePath("/learn/reader");
+  revalidatePath("/dashboard");
+  revalidatePath("/analytics");
   return { ok: true };
 }

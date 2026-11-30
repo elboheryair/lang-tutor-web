@@ -43,7 +43,7 @@ export function AppNav() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="relative border-b border-white/10 bg-zinc-950/80 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
         <Link
           href="/dashboard"

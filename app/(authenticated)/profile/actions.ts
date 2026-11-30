@@ -1,6 +1,7 @@
 "use server";
 
-import { saveProfileNickname } from "@/lib/profiles";
+import { saveProfileFields } from "@/lib/profiles";
+import { isUiLanguageCode } from "@/lib/ui-language";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { connection } from "next/server";
@@ -11,13 +12,15 @@ export type ProfileFormState = {
   success?: boolean;
 };
 
-export async function updateNickname(
+export async function updateProfile(
   _prev: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
   await connection();
 
   const nickname = (formData.get("nickname") as string | null)?.trim() ?? "";
+  const interfaceLanguageRaw =
+    (formData.get("interface_language") as string | null)?.trim() ?? "en";
 
   if (!nickname) {
     return { error: "Nickname is required." };
@@ -25,6 +28,10 @@ export async function updateNickname(
 
   if (nickname.length > 64) {
     return { error: "Nickname must be 64 characters or fewer." };
+  }
+
+  if (!isUiLanguageCode(interfaceLanguageRaw)) {
+    return { error: "Choose a valid interface language." };
   }
 
   const supabase = await createClient();
@@ -36,13 +43,20 @@ export async function updateNickname(
     redirect("/");
   }
 
-  const result = await saveProfileNickname(user.id, nickname);
+  const showHomeGoalCalendar =
+    formData.get("show_home_goal_calendar") === "true";
+
+  const result = await saveProfileFields(user.id, {
+    nickname,
+    interfaceLanguage: interfaceLanguageRaw,
+    showHomeGoalCalendar,
+  });
 
   if (!result.ok) {
     return { error: result.error };
   }
 
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard", "layout");
   revalidatePath("/profile");
   return { success: true };
 }

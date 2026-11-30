@@ -1,3 +1,4 @@
+import { normalizeDailyGoalOverlay } from "@/lib/analytics/daily-goal-overlay";
 import { chartDimensionsFromCellSize } from "@/lib/analytics/chart-cell-size";
 import {
   defaultAnalyticsPreferences,
@@ -20,6 +21,7 @@ type AnalyticsPreferencesRow = {
   chart_cell_size: number | null;
   graph_order: string[] | null;
   graph_visible: Record<string, boolean> | null;
+  daily_goal_overlay: Record<string, boolean> | null;
 };
 
 function rowToPreferences(row: AnalyticsPreferencesRow): AnalyticsPreferences {
@@ -37,6 +39,7 @@ function rowToPreferences(row: AnalyticsPreferencesRow): AnalyticsPreferences {
     chartWidth: row.chart_width ?? undefined,
     graphOrder: row.graph_order ?? undefined,
     graphVisible: row.graph_visible ?? undefined,
+    dailyGoalOverlay: normalizeDailyGoalOverlay(row.daily_goal_overlay ?? undefined),
   } as Partial<AnalyticsPreferences>);
 }
 
@@ -47,7 +50,7 @@ export async function getAnalyticsPreferences(
   const { data, error } = await supabase
     .from("analytics_preferences")
     .select(
-      "theme, date_preset, custom_start, custom_end, lines_charts_unified, words_charts_unified, lines_metric_series, words_metric_series, chart_height, chart_width, chart_cell_size, graph_order, graph_visible",
+      "theme, date_preset, custom_start, custom_end, lines_charts_unified, words_charts_unified, lines_metric_series, words_metric_series, chart_height, chart_width, chart_cell_size, graph_order, graph_visible, daily_goal_overlay",
     )
     .eq("user_id", userId)
     .maybeSingle();
@@ -90,6 +93,7 @@ export async function upsertAnalyticsPreferences(
       chart_width: width,
       graph_order: normalized.graphOrder,
       graph_visible: normalized.graphVisible,
+      daily_goal_overlay: normalized.dailyGoalOverlay,
     },
     { onConflict: "user_id" },
   );

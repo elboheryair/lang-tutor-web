@@ -9,10 +9,23 @@ import {
   statsFromStoredReport,
   storedReportHasFullSummary,
 } from "@/lib/reader/completion-report";
+import {
+  clampSessionProgress,
+  sessionMeetsFinishedThreshold,
+  sessionProgressStyle,
+} from "@/lib/session-progress-style";
 import type { UserDocumentSummary } from "@/lib/user-documents";
+import {
+  defaultStatusFilterSet,
+  filterSavedDocuments,
+  runSessionFilterSelfCheck,
+  type SessionStatusFilter,
+  type SessionTimeRangeFilter,
+} from "@/lib/session-filters";
+import { SessionListFilters } from "@/components/learn/session-list-filters";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 type SavedDocumentsListProps = {
   documents: UserDocumentSummary[];
@@ -59,10 +72,23 @@ function SourceTypeBadge({
   }
 }
 
-function DoneCheckIcon({ className }: { className?: string }) {
+function DoneCheckIcon({
+  className,
+  accent,
+  accentSoft,
+}: {
+  className?: string;
+  accent?: string;
+  accentSoft?: string;
+}) {
   return (
     <span
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300 ${className ?? ""}`}
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${className ?? ""}`}
+      style={
+        accent && accentSoft
+          ? { backgroundColor: accentSoft, color: accent }
+          : { backgroundColor: "rgb(16 185 129 / 0.2)", color: "rgb(110 231 183)" }
+      }
       aria-hidden
     >
       <svg
@@ -101,11 +127,11 @@ function TrashIcon() {
   );
 }
 
-function LockIcon() {
+function LockIcon({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden
-      className="h-3.5 w-3.5"
+      className={className ?? "h-4 w-4"}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -119,32 +145,150 @@ function LockIcon() {
   );
 }
 
-function ProgressBlock({ progress }: { progress: number }) {
+function HeaderStatusIcon({
+  progress,
+  locked,
+}: {
+  progress: number;
+  locked: boolean;
+}) {
+  const { accent, accentSoft } = sessionProgressStyle(progress);
+  const meetsThreshold = sessionMeetsFinishedThreshold(progress);
+
+  if (!locked) {
+    return null;
+  }
+
+  if (meetsThreshold) {
+    return <DoneCheckIcon accent={accent} accentSoft={accentSoft} />;
+  }
+
+  return (
+    <span
+      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+      style={{ backgroundColor: accentSoft, color: accent }}
+      aria-hidden
+    >
+      <LockIcon className="h-4 w-4" />
+    </span>
+  );
+}
+
+function ProgressStatusIcon({
+  progress,
+  locked,
+}: {
+  progress: number;
+  locked: boolean;
+}) {
+  const { accent, accentSoft } = sessionProgressStyle(progress);
+  const meetsThreshold = sessionMeetsFinishedThreshold(progress);
+
+  if (!meetsThreshold) {
+    return null;
+  }
+
+  if (locked) {
+    return (
+      <DoneCheckIcon
+        className="!h-5 !w-5"
+        accent={accent}
+        accentSoft={accentSoft}
+      />
+    );
+  }
+
+  return <DoneCheckIcon className="!h-5 !w-5" />;
+}
+
+function sessionHasSummaryDisplay(
+  report: NonNullable<UserDocumentSummary["completion_report"]>,
+): boolean {
+  return (
+    storedReportHasFullSummary(report) ||
+    report.uniqueLineIndices.length > 0 ||
+    report.sessionSeconds > 0
+  );
+}
+
+function ProgressBlock({
+  progress,
+  locked,
+}: {
+  progress: number;
+  locked: boolean;
+}) {
+  const p = clampSessionProgress(progress);
+  const { accent } = sessionProgressStyle(p);
+
+  const barClass = locked ? "" : "bg-indigo-500";
+
   return (
     <div className="mt-4">
       <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
         <span className="flex items-center gap-1.5">
           Progress
-          {progress >= 100 ? (
-            <DoneCheckIcon className="!h-5 !w-5" />
-          ) : null}
+          <ProgressStatusIcon progress={p} locked={locked} />
         </span>
-        <span>{progress}%</span>
+        <span>{p}%</span>
       </div>
       <div
         className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10"
         role="progressbar"
-        aria-valuenow={progress}
+        aria-valuenow={p}
         aria-valuemin={0}
         aria-valuemax={100}
       >
         <div
-          className={`h-full rounded-full transition-all ${
-            progress >= 100 ? "bg-emerald-500" : "bg-indigo-500"
-          }`}
-          style={{ width: `${progress}%` }}
+          className={`h-full rounded-full transition-all duration-500 ease-out ${barClass}`}
+          style={
+            locked
+              ? { width: `${p}%`, backgroundColor: accent }
+              : { width: `${p}%` }
+          }
         />
       </div>
+    </div>
+  );
+}
+
+function SessionActionButtons({
+  document,
+  isPending,
+  onLockClick,
+  onDeleteClick,
+}: {
+  document: UserDocumentSummary;
+  isPending: boolean;
+  onLockClick: () => void;
+  onDeleteClick: () => void;
+}) {
+  const locked = document.session_locked;
+
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      <button
+        type="button"
+        disabled={isPending || locked}
+        onClick={onLockClick}
+        className="rounded-lg p-2 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-200 disabled:opacity-50"
+        aria-label={
+          locked
+            ? `Session locked: ${document.title}`
+            : `Lock session: ${document.title}`
+        }
+      >
+        <LockIcon />
+      </button>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={onDeleteClick}
+        className="rounded-lg p-2 text-zinc-400 transition hover:bg-red-500/15 hover:text-red-300 disabled:opacity-50"
+        aria-label={`Delete session: ${document.title}`}
+      >
+        <TrashIcon />
+      </button>
     </div>
   );
 }
@@ -160,10 +304,43 @@ export function SavedDocumentsList({
   const [pendingLock, setPendingLock] = useState<UserDocumentSummary | null>(
     null,
   );
+  const [pendingPartialLock, setPendingPartialLock] =
+    useState<UserDocumentSummary | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [lockError, setLockError] = useState<string | null>(null);
   const [isDeleting, startDeleteTransition] = useTransition();
   const [isLocking, startLockTransition] = useTransition();
+  const sessionActionsPending = isLocking;
+  const [activeStatuses, setActiveStatuses] = useState<Set<SessionStatusFilter>>(
+    () => defaultStatusFilterSet(),
+  );
+  const [timeRange, setTimeRange] = useState<SessionTimeRangeFilter>("always");
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    try {
+      runSessionFilterSelfCheck();
+    } catch (error) {
+      console.error("[session-filters]", error);
+    }
+  }, []);
+
+  const filteredDocuments = useMemo(
+    () => filterSavedDocuments(documents, activeStatuses, timeRange),
+    [documents, activeStatuses, timeRange],
+  );
+
+  const toggleStatus = (status: SessionStatusFilter) => {
+    setActiveStatuses((prev) => {
+      const next = new Set(prev);
+      if (next.has(status)) {
+        next.delete(status);
+      } else {
+        next.add(status);
+      }
+      return next;
+    });
+  };
 
   if (documents.length === 0) {
     return (
@@ -190,9 +367,10 @@ export function SavedDocumentsList({
   }
 
   function handleLockConfirm() {
-    if (!pendingLock) return;
+    const target = pendingLock ?? pendingPartialLock;
+    if (!target) return;
     setLockError(null);
-    const id = pendingLock.id;
+    const id = target.id;
     startLockTransition(async () => {
       const result = await lockSavedDocument(id);
       if (!result.ok) {
@@ -200,147 +378,140 @@ export function SavedDocumentsList({
         return;
       }
       setPendingLock(null);
+      setPendingPartialLock(null);
       router.refresh();
     });
   }
 
+  function handleLockClick(document: UserDocumentSummary) {
+    if (document.session_locked) return;
+    setLockError(null);
+    const progress = clampSessionProgress(document.last_position);
+    if (progress >= 100) {
+      setPendingLock(document);
+    } else {
+      setPendingPartialLock(document);
+    }
+  }
+
   return (
     <>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {documents.map((document) => {
-          const progress = Math.min(100, Math.max(0, document.last_position));
-          const isComplete = progress >= 100;
+      <SessionListFilters
+        activeStatuses={activeStatuses}
+        timeRange={timeRange}
+        onToggleStatus={toggleStatus}
+        onTimeRangeChange={setTimeRange}
+      />
+
+      {filteredDocuments.length === 0 ? (
+        <p className="mt-5 text-sm text-zinc-400">
+          No sessions match the selected filters.
+        </p>
+      ) : (
+      <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+        {filteredDocuments.map((document) => {
+          const progress = clampSessionProgress(document.last_position);
           const isLocked = document.session_locked;
           const report = document.completion_report;
+          const showSummary = Boolean(report && sessionHasSummaryDisplay(report));
 
-          if (isLocked) {
-            return (
-              <li key={document.id}>
-                <div className="flex h-full flex-col rounded-2xl border border-emerald-500/25 bg-zinc-900/60">
-                  <div className="flex items-start gap-2 p-4 pb-0">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start gap-2">
-                        <DoneCheckIcon />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-medium text-white line-clamp-2">
-                              {document.title}
-                            </h3>
-                            <SourceTypeBadge sourceType={document.source_type} />
-                          </div>
-                          <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-emerald-300">
-                            <LockIcon />
-                            Finished — session locked
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setPendingDelete(document);
-                      }}
-                      className="shrink-0 rounded-lg p-2 text-zinc-400 transition hover:bg-red-500/15 hover:text-red-300"
-                      aria-label={`Delete session: ${document.title}`}
-                    >
-                      <TrashIcon />
-                    </button>
-                  </div>
-                  <div className="flex flex-1 flex-col p-4 pt-2">
-                    <p className="text-xs text-zinc-500">
-                      Completed: {formatDate(document.updated_at)}
-                    </p>
-                    {report && storedReportHasFullSummary(report) ? (
-                      <SessionCompletionSummary
-                        stats={statsFromStoredReport(report)}
-                        className="mt-3"
-                      />
-                    ) : null}
-                    <ProgressBlock progress={100} />
-                  </div>
-                </div>
-              </li>
-            );
-          }
+          const body = (
+            <div className="flex flex-1 flex-col p-4 pt-2">
+              <p className="text-xs text-zinc-500">
+                {isLocked
+                  ? `Updated: ${formatDate(document.updated_at)}`
+                  : `Last activity: ${formatDate(document.updated_at)}`}
+              </p>
+              {showSummary && report ? (
+                <SessionCompletionSummary
+                  stats={statsFromStoredReport(report)}
+                  className="mt-3"
+                />
+              ) : null}
+              <ProgressBlock progress={progress} locked={isLocked} />
+              {!isLocked ? (
+                <span className="mt-4 text-sm font-medium text-indigo-300">
+                  Resume reading →
+                </span>
+              ) : null}
+            </div>
+          );
 
           return (
             <li key={document.id}>
-              <div className="flex h-full flex-col rounded-2xl border border-white/10 bg-zinc-900/60 transition hover:border-indigo-400/50 hover:bg-zinc-900">
+              <div
+                className={`flex h-full flex-col rounded-2xl border border-white/10 bg-zinc-900/60 ${
+                  isLocked
+                    ? ""
+                    : "transition hover:border-indigo-400/50 hover:bg-zinc-900"
+                }`}
+              >
                 <div className="flex items-start gap-2 p-4 pb-0">
-                  <Link
-                    href={`/learn/reader?documentId=${document.id}`}
-                    className="min-w-0 flex-1"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-medium text-white line-clamp-2">
-                        {document.title}
-                      </h3>
-                      <SourceTypeBadge sourceType={document.source_type} />
+                  {isLocked ? (
+                    <div className="flex min-w-0 flex-1 items-start gap-2">
+                      <HeaderStatusIcon progress={progress} locked={isLocked} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-medium text-white line-clamp-2">
+                            {document.title}
+                          </h3>
+                          <SourceTypeBadge sourceType={document.source_type} />
+                        </div>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+                          <LockIcon className="h-3.5 w-3.5" />
+                          Session locked
+                        </p>
+                      </div>
                     </div>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
+                  ) : (
+                    <Link
+                      href={`/learn/reader?documentId=${document.id}`}
+                      className="min-w-0 flex-1"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-medium text-white line-clamp-2">
+                          {document.title}
+                        </h3>
+                        <SourceTypeBadge sourceType={document.source_type} />
+                      </div>
+                    </Link>
+                  )}
+                  <SessionActionButtons
+                    document={document}
+                    isPending={sessionActionsPending}
+                    onLockClick={() => handleLockClick(document)}
+                    onDeleteClick={() => {
                       setDeleteError(null);
                       setPendingDelete(document);
                     }}
-                    className="shrink-0 rounded-lg p-2 text-zinc-400 transition hover:bg-red-500/15 hover:text-red-300"
-                    aria-label={`Delete session: ${document.title}`}
-                  >
-                    <TrashIcon />
-                  </button>
+                  />
                 </div>
-                <Link
-                  href={`/learn/reader?documentId=${document.id}`}
-                  className="flex flex-1 flex-col p-4 pt-2"
-                >
-                  <p className="text-xs text-zinc-500">
-                    Last activity: {formatDate(document.updated_at)}
-                  </p>
-                  <ProgressBlock progress={progress} />
-                  <span className="mt-4 text-sm font-medium text-indigo-300">
-                    Resume reading →
-                  </span>
-                </Link>
-                {report && storedReportHasFullSummary(report) ? (
-                  <div className="px-4 pb-2">
-                    <SessionCompletionSummary
-                      stats={statsFromStoredReport(report)}
-                    />
-                  </div>
-                ) : null}
-                {isComplete ? (
-                  <div className="border-t border-white/10 px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLockError(null);
-                        setPendingLock(document);
-                      }}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600/90 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
-                    >
-                      <DoneCheckIcon className="!h-5 !w-5 !bg-emerald-400/30" />
-                      Mark as finished
-                    </button>
-                    <p className="mt-2 text-center text-xs text-zinc-500">
-                      Locks the session and removes the source text after
-                      confirming.
-                    </p>
-                  </div>
-                ) : null}
+                {isLocked ? (
+                  body
+                ) : (
+                  <Link
+                    href={`/learn/reader?documentId=${document.id}`}
+                    className="flex flex-1 flex-col"
+                  >
+                    {body}
+                  </Link>
+                )}
               </div>
             </li>
           );
         })}
       </ul>
+      )}
 
-      {pendingLock && (
+      {(pendingLock || pendingPartialLock) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           role="presentation"
           onClick={() => {
-            if (!isLocking) setPendingLock(null);
+            if (!isLocking) {
+              setPendingLock(null);
+              setPendingPartialLock(null);
+            }
           }}
         >
           <div
@@ -350,29 +521,51 @@ export function SavedDocumentsList({
             className="w-full max-w-md rounded-2xl border border-white/20 bg-zinc-900 p-6 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start gap-3">
-              <DoneCheckIcon className="!h-10 !w-10" />
-              <div>
+            {pendingLock ? (
+              <>
+                <div className="flex items-start gap-3">
+                  <DoneCheckIcon className="!h-10 !w-10" />
+                  <div>
+                    <h2
+                      id="lock-session-title"
+                      className="text-lg font-semibold text-white"
+                    >
+                      Mark this session as finished?
+                    </h2>
+                    <p className="mt-3 text-sm text-zinc-300">
+                      You reached 100% on{" "}
+                      <span className="font-medium text-white">
+                        {pendingLock.title}
+                      </span>
+                      . After you confirm:
+                    </p>
+                  </div>
+                </div>
+                <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-zinc-400">
+                  <li>Your practice summary stays saved on this card.</li>
+                  <li>The session will be locked — you cannot open it again.</li>
+                  <li>
+                    The original source text will be removed from our servers.
+                  </li>
+                </ul>
+              </>
+            ) : (
+              <>
                 <h2
                   id="lock-session-title"
                   className="text-lg font-semibold text-white"
                 >
-                  Mark this session as finished?
+                  Lock this session?
                 </h2>
                 <p className="mt-3 text-sm text-zinc-300">
-                  You reached 100% on{" "}
                   <span className="font-medium text-white">
-                    {pendingLock.title}
-                  </span>
-                  . After you confirm:
+                    {pendingPartialLock?.title}
+                  </span>{" "}
+                  will be locked permanently and cannot be reopened in the
+                  reader. Your progress will be recorded in Analytics.
                 </p>
-              </div>
-            </div>
-            <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-zinc-400">
-              <li>Your practice summary stays saved on this card.</li>
-              <li>The session will be locked — you cannot open it again.</li>
-              <li>The original source text will be removed from our servers.</li>
-            </ul>
+              </>
+            )}
             {lockError && (
               <p className="mt-3 text-sm text-red-400" role="alert">
                 {lockError}
@@ -383,13 +576,20 @@ export function SavedDocumentsList({
                 type="button"
                 onClick={handleLockConfirm}
                 disabled={isLocking}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
               >
-                {isLocking ? "Saving & locking…" : "Yes, mark as finished"}
+                {isLocking
+                  ? "Locking…"
+                  : pendingLock
+                    ? "Yes, mark as finished"
+                    : "Yes, lock session"}
               </button>
               <button
                 type="button"
-                onClick={() => setPendingLock(null)}
+                onClick={() => {
+                  setPendingLock(null);
+                  setPendingPartialLock(null);
+                }}
                 disabled={isLocking}
                 className="rounded-xl border border-white/20 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 disabled:opacity-50"
               >

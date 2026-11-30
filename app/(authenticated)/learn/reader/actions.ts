@@ -10,6 +10,7 @@ import {
   getUserDocument,
   markDocumentSessionComplete,
   resumeDocumentAfterCompletion,
+  saveDocumentPracticeReport,
   updateDocumentLastPosition,
 } from "@/lib/user-documents";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,24 @@ export async function saveReadingPosition(
   }
 
   return updateDocumentLastPosition(user.id, documentId, lastPosition);
+}
+
+export async function saveSessionPracticeSnapshot(
+  documentId: string,
+  report: StoredCompletionReport,
+): Promise<{ ok: boolean; error?: string }> {
+  await connection();
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/");
+  }
+
+  return saveDocumentPracticeReport(user.id, documentId, report);
 }
 
 export async function saveReaderStylePreferences(

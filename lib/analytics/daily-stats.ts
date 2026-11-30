@@ -65,6 +65,18 @@ function rowToMetrics(row: DailyStatsRow): DailyReadingMetrics {
   };
 }
 
+export async function getDailyReadingMetricsForDate(
+  userId: string,
+  language: string,
+  activityDate: string,
+): Promise<DailyReadingMetrics> {
+  const series = await listDailyReadingMetrics(userId, language, {
+    start: activityDate,
+    end: activityDate,
+  });
+  return series[0] ?? emptyMetrics(activityDate);
+}
+
 export async function listDailyReadingMetrics(
   userId: string,
   language: string,

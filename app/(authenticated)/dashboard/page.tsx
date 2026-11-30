@@ -1,12 +1,25 @@
 import { AuthenticatedPageFallback } from "@/components/authenticated-page-fallback";
+import { DashboardStatsRotatingCard } from "@/components/dashboard-stats-rotating-card";
+import { DailyGoalsWellness } from "@/components/daily-goals-wellness";
+import { DashboardHomeColumns } from "@/components/dashboard-home-columns";
 import { LanguageSelector } from "@/components/language-selector";
+import { getCommunityWordsReadWeek } from "@/lib/community-stats";
+import { listDailyReadingMetrics } from "@/lib/analytics/daily-stats";
+import { buildHomeGoalCalendarDayStatuses } from "@/lib/daily-goals/day-status";
+import { homeGoalCalendarLayout } from "@/lib/daily-goals/home-calendar-range";
+import { normalizeDailyGoalsPreferences } from "@/lib/daily-goals/preferences";
+import { getDailyGoalsPreferences } from "@/lib/daily-goals/goals-preferences";
+import { HomeGoalCalendar } from "@/components/home-goal-calendar";
 import { requireUser } from "@/lib/auth/require-user";
 import {
   getLearningLanguage,
   isLearningLanguageCode,
   type LearningLanguageCode,
 } from "@/lib/languages";
-import { getProfileForUser } from "@/lib/profiles";
+import {
+  getProfileForUser,
+  getShowHomeGoalCalendarFromProfile,
+} from "@/lib/profiles";
 import { Suspense } from "react";
 
 function resolveInitialLanguage(
@@ -24,6 +37,26 @@ async function DashboardContent() {
     profile?.selected_language,
   );
   const activeLanguage = getLearningLanguage(initialLanguageCode);
+  const communityStats = await getCommunityWordsReadWeek();
+  const dailyGoalsPreferences = await getDailyGoalsPreferences(user.id);
+  const normalizedGoals = normalizeDailyGoalsPreferences(dailyGoalsPreferences);
+  const showHomeGoalCalendar = getShowHomeGoalCalendarFromProfile(profile);
+
+  let calendarLayout = homeGoalCalendarLayout();
+  let calendarDayStatuses: ReturnType<typeof buildHomeGoalCalendarDayStatuses> =
+    [];
+
+  if (showHomeGoalCalendar && initialLanguageCode != null) {
+    calendarDayStatuses = buildHomeGoalCalendarDayStatuses(
+      calendarLayout.gridDates,
+      await listDailyReadingMetrics(
+        user.id,
+        initialLanguageCode,
+        calendarLayout.range,
+      ),
+      normalizedGoals,
+    );
+  }
 
   return (
     <>
@@ -35,7 +68,28 @@ async function DashboardContent() {
           ? `You're set up to learn ${activeLanguage.name}. Switch languages anytime below.`
           : "Welcome back. Choose a learning language to get started."}
       </p>
-      <LanguageSelector initialLanguageCode={initialLanguageCode} />
+      <DashboardHomeColumns
+        language={
+          <LanguageSelector initialLanguageCode={initialLanguageCode} />
+        }
+        stats={
+          <DashboardStatsRotatingCard
+            days={communityStats.days}
+            totalWords={communityStats.totalWords}
+          />
+        }
+      />
+      {showHomeGoalCalendar ? (
+        <HomeGoalCalendar
+          monthLabel={calendarLayout.monthLabel}
+          monthStart={calendarLayout.monthStart}
+          monthEnd={calendarLayout.monthEnd}
+          dayStatuses={calendarDayStatuses}
+          dailyGoals={normalizedGoals}
+          languageSelected={initialLanguageCode != null}
+        />
+      ) : null}
+      <DailyGoalsWellness initialPreferences={dailyGoalsPreferences} />
     </>
   );
 }

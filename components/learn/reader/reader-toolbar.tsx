@@ -1,4 +1,6 @@
+import { GoalAchievementEffect } from "@/components/learn/reader/goal-achievement-effect";
 import { HighlightOptionsControl } from "@/components/learn/reader/highlight-options-control";
+import type { ReaderGoalAchievementGlow } from "@/lib/daily-goals/use-reader-daily-goal-achievements";
 import { ShortcutTooltip } from "@/components/learn/reader/shortcut-tooltip";
 import { READER_SHORTCUTS } from "@/lib/reader/shortcuts";
 import type {
@@ -26,6 +28,7 @@ type ReaderToolbarProps = {
   sessionPaused: boolean;
   onTogglePause: () => void;
   onRequestExit: () => void;
+  goalAchievementGlow?: ReaderGoalAchievementGlow;
 };
 
 function SunIcon() {
@@ -78,6 +81,7 @@ export function ReaderToolbar({
   sessionPaused,
   onTogglePause,
   onRequestExit,
+  goalAchievementGlow = { lines: false, words: false, time: false },
 }: ReaderToolbarProps) {
   const displayId = useId();
   const fontId = useId();
@@ -187,6 +191,7 @@ export function ReaderToolbar({
           onChange={onHighlightOptionsChange}
           isDark={isDark}
           selectTriggerClass={isDark ? selectClass : selectClassLight}
+          achievementActive={goalAchievementGlow.lines}
         />
 
         <div className="flex items-center gap-1" role="group" aria-labelledby={fontId}>
@@ -249,29 +254,35 @@ export function ReaderToolbar({
           </ShortcutTooltip>
         </div>
 
-        <ShortcutTooltip
-          label={sessionPaused ? "Resume reading" : "Pause session"}
-          shortcut={READER_SHORTCUTS.pauseResume}
-          isDark={isDark}
+        <GoalAchievementEffect
+          active={goalAchievementGlow.time}
+          variant="time"
+          className="ml-auto shrink-0"
         >
-          <button
-            type="button"
-            onClick={onTogglePause}
-            aria-label={
-              sessionPaused
-                ? `Session paused at ${sessionLabel}`
-                : `Pause session timer (${sessionLabel})`
-            }
-            className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm tabular-nums transition ${
-              isDark
-                ? "border-white/15 hover:bg-white/10"
-                : "border-zinc-300 hover:bg-zinc-100"
-            }`}
+          <ShortcutTooltip
+            label={sessionPaused ? "Resume reading" : "Pause session"}
+            shortcut={READER_SHORTCUTS.pauseResume}
+            isDark={isDark}
           >
-            <PauseIcon />
-            <span>{sessionLabel}</span>
-          </button>
-        </ShortcutTooltip>
+            <button
+              type="button"
+              onClick={onTogglePause}
+              aria-label={
+                sessionPaused
+                  ? `Session paused at ${sessionLabel}`
+                  : `Pause session timer (${sessionLabel})`
+              }
+              className={`reader-goal-border-target inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm tabular-nums transition ${
+                isDark
+                  ? "reader-goal-border-rest-dark border-white/15 hover:bg-white/10"
+                  : "reader-goal-border-rest-light border-zinc-300 hover:bg-zinc-100"
+              }`}
+            >
+              <PauseIcon />
+              <span>{sessionLabel}</span>
+            </button>
+          </ShortcutTooltip>
+        </GoalAchievementEffect>
       </div>
 
       <div>
@@ -284,20 +295,28 @@ export function ReaderToolbar({
             {totalLines}
           </span>
         </div>
-        <div
-          className={`mt-1.5 h-2 overflow-hidden rounded-full ${
-            isDark ? "bg-white/10" : "bg-zinc-200"
-          }`}
-          role="progressbar"
-          aria-valuenow={wordProgressPercent}
-          aria-valuemin={0}
-          aria-valuemax={100}
+        <GoalAchievementEffect
+          active={goalAchievementGlow.words}
+          variant="words"
+          className="mt-1.5 block w-full"
         >
           <div
-            className="h-full rounded-full bg-indigo-500 transition-all duration-300"
-            style={{ width: `${wordProgressPercent}%` }}
-          />
-        </div>
+            className={`reader-goal-border-target h-2 w-full overflow-hidden rounded-full border ${
+              isDark
+                ? "reader-goal-border-rest-dark border-white/15 bg-white/10"
+                : "reader-goal-border-rest-light border-zinc-300 bg-zinc-200"
+            }`}
+            role="progressbar"
+            aria-valuenow={wordProgressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+              style={{ width: `${wordProgressPercent}%` }}
+            />
+          </div>
+        </GoalAchievementEffect>
       </div>
     </header>
   );

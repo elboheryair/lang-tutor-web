@@ -24,3 +24,157 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+@keyframes source-import-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(129 140 248 / 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(129 140 248 / 0.18);
+  }
+}
+
+.source-import-surface-active {
+  animation: source-import-glow 2.2s ease-in-out infinite;
+}
+
+.source-import-form-active input:disabled {
+  animation: source-import-glow 2.2s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-import-surface-active,
+  .source-import-form-active input:disabled {
+    animation: none;
+  }
+}
+
+@keyframes reader-goal-banner-in-out {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.35rem);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+@keyframes reader-goal-border-celebrate {
+  0%,
+  100% {
+    border-color: var(--reader-goal-border-rest);
+    outline-color: transparent;
+    box-shadow: none;
+  }
+  11% {
+    border-color: var(--reader-goal-celebrate-color);
+    outline-color: color-mix(
+      in srgb,
+      var(--reader-goal-celebrate-ring) 70%,
+      transparent
+    );
+    box-shadow:
+      inset 0 0 0 1px
+        color-mix(in srgb, var(--reader-goal-celebrate-ring) 25%, transparent),
+      0 0 0 1px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 55%, transparent),
+      0 0 14px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 50%, transparent),
+      0 0 28px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 26%, transparent);
+  }
+  22%,
+  74% {
+    border-color: var(--reader-goal-celebrate-bright);
+    outline-color: color-mix(
+      in srgb,
+      var(--reader-goal-celebrate-ring) 85%,
+      transparent
+    );
+    box-shadow:
+      inset 0 0 0 1px
+        color-mix(in srgb, var(--reader-goal-celebrate-ring) 32%, transparent),
+      0 0 0 1px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 65%, transparent),
+      0 0 18px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 58%, transparent),
+      0 0 34px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 30%, transparent);
+  }
+}
+
+.reader-goal-border-rest-dark {
+  --reader-goal-border-rest: rgb(255 255 255 / 0.15);
+}
+
+.reader-goal-border-rest-light {
+  --reader-goal-border-rest: rgb(212 212 216);
+}
+
+.reader-goal-border-target {
+  border-style: solid;
+  outline-width: 2px;
+  outline-style: solid;
+  outline-offset: 2px;
+  outline-color: transparent;
+}
+
+[data-goal-border-celebrate="time"] {
+  --reader-goal-celebrate-color: #38bdf8;
+  --reader-goal-celebrate-bright: #7dd3fc;
+  --reader-goal-celebrate-ring: #e0f2fe;
+}
+
+[data-goal-border-celebrate="words"] {
+  --reader-goal-celebrate-color: #fbbf24;
+  --reader-goal-celebrate-bright: #fcd34d;
+  --reader-goal-celebrate-ring: #fef3c7;
+}
+
+[data-goal-border-celebrate="lines"] {
+  --reader-goal-celebrate-color: #c084fc;
+  --reader-goal-celebrate-bright: #d8b4fe;
+  --reader-goal-celebrate-ring: #f3e8ff;
+}
+
+.reader-goal-border-celebrate-armed {
+  animation: reader-goal-border-celebrate 3.2s cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
+}
+
+.reader-goal-achievement-banner {
+  animation: reader-goal-banner-in-out 3.5s ease-in-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-goal-border-celebrate-armed {
+    animation: none;
+    border-color: var(--reader-goal-celebrate-bright, var(--reader-goal-celebrate-color));
+    outline-color: color-mix(
+      in srgb,
+      var(--reader-goal-celebrate-ring, var(--reader-goal-celebrate-color)) 70%,
+      transparent
+    );
+    box-shadow:
+      0 0 0 1px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 55%, transparent),
+      0 0 16px
+        color-mix(in srgb, var(--reader-goal-celebrate-color) 45%, transparent);
+  }
+
+  .reader-goal-achievement-banner {
+    animation: none;
+    opacity: 1;
+  }
+}

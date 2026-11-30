@@ -1,22 +1,33 @@
 "use client";
 
 import {
-  updateNickname,
+  updateProfile,
   type ProfileFormState,
 } from "@/app/(authenticated)/profile/actions";
+import {
+  UI_LANGUAGE_OPTIONS,
+  type UiLanguageCode,
+} from "@/lib/ui-language";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useId } from "react";
 
 const initialState: ProfileFormState = {};
 
 type ProfileFormProps = {
   initialNickname: string;
+  initialInterfaceLanguage: UiLanguageCode;
+  initialShowHomeGoalCalendar: boolean;
 };
 
-export function ProfileForm({ initialNickname }: ProfileFormProps) {
+export function ProfileForm({
+  initialNickname,
+  initialInterfaceLanguage,
+  initialShowHomeGoalCalendar,
+}: ProfileFormProps) {
   const router = useRouter();
+  const selectId = useId();
   const [state, formAction, pending] = useActionState(
-    updateNickname,
+    updateProfile,
     initialState,
   );
 
@@ -28,7 +39,7 @@ export function ProfileForm({ initialNickname }: ProfileFormProps) {
 
   return (
     <form
-      key={initialNickname}
+      key={`${initialNickname}-${initialInterfaceLanguage}-${initialShowHomeGoalCalendar}`}
       action={formAction}
       className="mt-8 max-w-md space-y-4"
     >
@@ -49,6 +60,51 @@ export function ProfileForm({ initialNickname }: ProfileFormProps) {
           className="mt-1.5 w-full rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-2.5 text-white outline-none ring-indigo-500 transition focus:border-indigo-500 focus:ring-2"
           placeholder="Your display name"
         />
+      </div>
+
+      <div>
+        <label
+          htmlFor={selectId}
+          className="block text-sm font-medium text-zinc-300"
+        >
+          Website language
+        </label>
+        <p className="mt-1 text-xs text-zinc-500">
+          Controls interface copy such as the philosophy card on your home
+          dashboard.
+        </p>
+        <select
+          id={selectId}
+          name="interface_language"
+          defaultValue={initialInterfaceLanguage}
+          className="mt-1.5 w-full appearance-none rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-2.5 pr-10 text-white outline-none ring-indigo-500 transition focus:border-indigo-500 focus:ring-2"
+        >
+          {UI_LANGUAGE_OPTIONS.map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-zinc-950/40 px-3.5 py-3">
+          <input
+            type="checkbox"
+            name="show_home_goal_calendar"
+            value="true"
+            defaultChecked={initialShowHomeGoalCalendar}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-500 accent-indigo-500"
+          />
+          <span>
+            <span className="block text-sm font-medium text-zinc-200">
+              Show goal calendar on home
+            </span>
+            <span className="mt-1 block text-xs leading-relaxed text-zinc-500">
+              Displays your monthly daily-goal progress on the home dashboard.
+            </span>
+          </span>
+        </label>
       </div>
 
       {state.error && (

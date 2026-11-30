@@ -1,3 +1,4 @@
+import { applyLockedSessionToAnalytics } from "@/lib/analytics/lock-session-analytics";
 import {
   parseStoredCompletionReport,
   type StoredCompletionReport,
@@ -157,6 +158,41 @@ export async function updateDocumentLastPosition(
   return { ok: true };
 }
 
+export async function saveDocumentPracticeReport(
+  userId: string,
+  documentId: string,
+  report: StoredCompletionReport,
+): Promise<{ ok: boolean; error?: string }> {
+  const document = await getUserDocument(userId, documentId);
+  if (!document) {
+    return { ok: false, error: "Session not found." };
+  }
+
+  if (document.session_locked) {
+    return { ok: false, error: "Session is locked." };
+  }
+
+  const merged: StoredCompletionReport = {
+    ...report,
+    analyticsCompletionDate:
+      document.completion_report?.analyticsCompletionDate ??
+      report.analyticsCompletionDate,
+  };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("user_documents")
+    .update({ completion_report: merged })
+    .eq("id", documentId)
+    .eq("user_id", userId);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
 export async function markDocumentSessionComplete(
   userId: string,
   documentId: string,
@@ -184,12 +220,23 @@ export async function resumeDocumentAfterCompletion(
   documentId: string,
   lastPosition: number,
 ): Promise<{ ok: boolean; error?: string }> {
+  const document = await getUserDocument(userId, documentId);
+  if (!document) {
+    return { ok: false, error: "Session not found." };
+  }
+
+  let completionReport = document.completion_report;
+  if (completionReport != null) {
+    const { analyticsCompletionDate: _, ...practiceOnly } = completionReport;
+    completionReport = practiceOnly;
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("user_documents")
     .update({
       last_position: Math.max(0, Math.floor(lastPosition)),
-      completion_report: null,
+      completion_report: completionReport,
     })
     .eq("id", documentId)
     .eq("user_id", userId);
@@ -201,7 +248,7 @@ export async function resumeDocumentAfterCompletion(
   return { ok: true };
 }
 
-export async function lockFinishedDocumentSession(
+export async function lockDocumentSession(
   userId: string,
   documentId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -211,32 +258,49 @@ export async function lockFinishedDocumentSession(
   }
 
   if (document.session_locked) {
-    return { ok: false, error: "This session is already marked as finished." };
+    return { ok: false, error: "This session is already locked." };
   }
 
-  if (document.last_position < 100) {
-    return {
-      ok: false,
-      error: "You can only mark a session as finished after reaching 100% progress.",
-    };
-  }
-
-  if (document.completion_report == null) {
+  if (document.last_position >= 100 && document.completion_report == null) {
     return {
       ok: false,
       error:
-        "Practice summary is missing. Open the session once after finishing, choose “Yes, go to sources” on the completion screen, then mark it finished here.",
+        "Practice summary is missing. Open the session once after finishing, choose “Yes, go to sources” on the completion screen, then lock it here.",
     };
   }
 
+  const analytics = await applyLockedSessionToAnalytics(document);
+  if (!analytics.ok) {
+    return analytics;
+  }
+
+  const report = analytics.report;
   const supabase = await createClient();
+
+  if (document.last_position >= 100) {
+    const { error } = await supabase
+      .from("user_documents")
+      .update({
+        session_locked: true,
+        content: "",
+        last_position: 100,
+        completion_report: report,
+      })
+      .eq("id", documentId)
+      .eq("user_id", userId);
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    return { ok: true };
+  }
+
   const { error } = await supabase
     .from("user_documents")
     .update({
       session_locked: true,
-      content: "",
-      last_position: 100,
-      completion_report: document.completion_report,
+      completion_report: report,
     })
     .eq("id", documentId)
     .eq("user_id", userId);

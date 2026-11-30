@@ -13,8 +13,13 @@ import {
   type GraphVisibility,
 } from "@/lib/analytics/graph-panels";
 import { chartDimensionsFromCellSize } from "@/lib/analytics/chart-cell-size";
+import {
+  dailyGoalConfigured,
+  dailyGoalTargetValue,
+} from "@/lib/analytics/daily-goal-overlay";
 import type { AnalyticsPreferences, AnalyticsTheme } from "@/lib/analytics/preferences";
 import type { DailyReadingMetrics } from "@/lib/analytics/types";
+import type { DailyGoalsPreferences } from "@/lib/daily-goals/preferences";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 type AnalyticsGraphsLayoutProps = {
@@ -23,6 +28,7 @@ type AnalyticsGraphsLayoutProps = {
   theme: AnalyticsTheme;
   preferences: AnalyticsPreferences;
   onPreferencesChange: (patch: Partial<AnalyticsPreferences>) => void;
+  dailyGoals: DailyGoalsPreferences;
 };
 
 export function AnalyticsGraphsLayout({
@@ -31,7 +37,17 @@ export function AnalyticsGraphsLayout({
   theme,
   preferences,
   onPreferencesChange,
+  dailyGoals,
 }: AnalyticsGraphsLayoutProps) {
+  const showLinesGoal =
+    preferences.dailyGoalOverlay.lines &&
+    dailyGoalConfigured(dailyGoals, "lines");
+  const showWordsGoal =
+    preferences.dailyGoalOverlay.words &&
+    dailyGoalConfigured(dailyGoals, "words");
+  const showTimeGoal =
+    preferences.dailyGoalOverlay.practice_time &&
+    dailyGoalConfigured(dailyGoals, "practice_time");
   const [draggingId, setDraggingId] = useState<AnalyticsGraphId | null>(null);
   const [dropTargetId, setDropTargetId] = useState<AnalyticsGraphId | null>(null);
 
@@ -139,6 +155,8 @@ export function AnalyticsGraphsLayout({
               onPreferencesChange({ linesChartsUnified })
             }
             chartHeight={chartHeight}
+            showDailyGoalLine={showLinesGoal}
+            dailyGoalTarget={dailyGoalTargetValue(dailyGoals, "lines")}
           />,
           { handlePlacement: "chart-axis" },
         );
@@ -163,6 +181,8 @@ export function AnalyticsGraphsLayout({
               onPreferencesChange({ wordsChartsUnified })
             }
             chartHeight={chartHeight}
+            showDailyGoalLine={showWordsGoal}
+            dailyGoalTarget={dailyGoalTargetValue(dailyGoals, "words")}
           />,
           { handlePlacement: "chart-axis" },
         );
@@ -174,6 +194,11 @@ export function AnalyticsGraphsLayout({
             ui={ui}
             chartHeight={chartHeight}
             yAxisDragHandle={yAxisDragHandle}
+            showDailyGoalLine={showTimeGoal}
+            dailyGoalTargetMinutes={dailyGoalTargetValue(
+              dailyGoals,
+              "practice_time",
+            )}
           />,
           { handlePlacement: "chart-axis" },
         );

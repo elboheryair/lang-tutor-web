@@ -1,6 +1,7 @@
 "use client";
 
 import { ChartAxisHeader } from "@/components/analytics/chart-axis-header";
+import { DAILY_GOAL_LINE_STROKE } from "@/lib/analytics/daily-goal-overlay";
 import { formatPracticeDuration } from "@/lib/analytics/activity-date";
 import { getChartTheme } from "@/lib/analytics/chart-theme";
 import type { AnalyticsUiClasses } from "@/lib/analytics/analytics-ui";
@@ -12,6 +13,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -29,6 +31,8 @@ type PracticeTimeChartProps = {
   ui: AnalyticsUiClasses;
   chartHeight: number;
   yAxisDragHandle?: ReactNode;
+  showDailyGoalLine?: boolean;
+  dailyGoalTargetMinutes?: number;
 };
 
 export function PracticeTimeChart({
@@ -37,6 +41,8 @@ export function PracticeTimeChart({
   ui,
   chartHeight,
   yAxisDragHandle,
+  showDailyGoalLine = false,
+  dailyGoalTargetMinutes,
 }: PracticeTimeChartProps) {
   const chartTheme = useMemo(() => getChartTheme(theme), [theme]);
   const gradientId = `practiceTimeGradient-${theme}`;
@@ -108,6 +114,22 @@ export function PracticeTimeChart({
             fill={`url(#${gradientId})`}
             strokeWidth={2}
           />
+          {showDailyGoalLine &&
+          dailyGoalTargetMinutes != null &&
+          dailyGoalTargetMinutes > 0 ? (
+            <ReferenceLine
+              y={dailyGoalTargetMinutes}
+              stroke={DAILY_GOAL_LINE_STROKE}
+              strokeWidth={2}
+              strokeDasharray="6 4"
+              label={{
+                value: "Daily goal",
+                position: "insideTopRight",
+                fill: DAILY_GOAL_LINE_STROKE,
+                fontSize: 11,
+              }}
+            />
+          ) : null}
         </AreaChart>
       </ResponsiveContainer>
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { DAILY_GOAL_LINE_STROKE } from "@/lib/analytics/daily-goal-overlay";
 import { getChartTheme } from "@/lib/analytics/chart-theme";
 import type { AnalyticsUiClasses } from "@/lib/analytics/analytics-ui";
 import { ChartAxisTitleRow } from "@/components/analytics/chart-axis-header";
@@ -16,6 +17,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -46,6 +48,8 @@ type DualMetricChartProps = {
   onUnifiedChange: (unified: boolean) => void;
   chartHeight: number;
   yAxisDragHandle?: ReactNode;
+  showDailyGoalLine?: boolean;
+  dailyGoalTarget?: number;
 };
 
 function formatAxisDate(value: string): string {
@@ -68,6 +72,8 @@ export function DualMetricChart({
   onUnifiedChange,
   chartHeight,
   yAxisDragHandle,
+  showDailyGoalLine = false,
+  dailyGoalTarget,
 }: DualMetricChartProps) {
   const chartTheme = useMemo(() => getChartTheme(theme), [theme]);
   const keys = useMemo(() => activeSeriesKeys(seriesMode), [seriesMode]);
@@ -134,6 +140,22 @@ export function DualMetricChart({
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4 }}
+          />
+        ) : null}
+        {showDailyGoalLine &&
+        dailyGoalTarget != null &&
+        dailyGoalTarget > 0 ? (
+          <ReferenceLine
+            y={dailyGoalTarget}
+            stroke={DAILY_GOAL_LINE_STROKE}
+            strokeWidth={2}
+            strokeDasharray="6 4"
+            label={{
+              value: "Daily goal",
+              position: "insideTopRight",
+              fill: DAILY_GOAL_LINE_STROKE,
+              fontSize: 11,
+            }}
           />
         ) : null}
       </LineChart>
