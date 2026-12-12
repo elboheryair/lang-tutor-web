@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import {
   getInterfaceLanguageFromProfile,
   getProfileForUser,
+  getShowHomeDailyGoalProgressFromProfile,
   getShowHomeGoalCalendarFromProfile,
 } from "@/lib/profiles";
 import { Suspense } from "react";
@@ -18,6 +19,9 @@ async function ProfileEditor() {
       initialNickname={nickname}
       initialInterfaceLanguage={getInterfaceLanguageFromProfile(profile)}
       initialShowHomeGoalCalendar={getShowHomeGoalCalendarFromProfile(profile)}
+      initialShowHomeDailyGoalProgress={getShowHomeDailyGoalProgressFromProfile(
+        profile,
+      )}
     />
   );
 }

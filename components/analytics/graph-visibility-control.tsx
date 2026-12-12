@@ -88,27 +88,28 @@ export function GraphVisibilityControl({
             const active = dailyGoalOverlay[overlayId];
 
             return (
-              <button
+              <label
                 key={overlayId}
-                type="button"
-                disabled={!configured}
-                onClick={() => onToggleDailyGoalOverlay(overlayId)}
-                className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${borderMuted} ${
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition ${borderMuted} ${
                   !configured
-                    ? ui.goalOverlayButtonDisabled
-                    : active
-                      ? ui.goalOverlayButtonActive
-                      : ui.goalOverlayButtonIdle
+                    ? `cursor-not-allowed ${ui.goalOverlayButtonDisabled}`
+                    : `cursor-pointer ${active ? ui.goalOverlayButtonActive : ui.goalOverlayButtonIdle}`
                 }`}
-                aria-pressed={configured ? active : undefined}
                 title={
                   configured
                     ? undefined
                     : "Turn on this daily goal on your dashboard first"
                 }
               >
-                {DAILY_GOAL_OVERLAY_LABELS[overlayId]}
-              </button>
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-zinc-400 text-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed"
+                  checked={configured && active}
+                  disabled={!configured}
+                  onChange={() => onToggleDailyGoalOverlay(overlayId)}
+                />
+                <span>{DAILY_GOAL_OVERLAY_LABELS[overlayId]}</span>
+              </label>
             );
           })}
         </div>

@@ -70,87 +70,88 @@ body {
   }
 }
 
-@keyframes reader-goal-border-celebrate {
-  0%,
+@property --reader-goal-sweep {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes reader-goal-frame-fill-sweep {
+  0% {
+    --reader-goal-sweep: 0deg;
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+    --reader-goal-sweep: 0deg;
+  }
+  30% {
+    --reader-goal-sweep: 360deg;
+    opacity: 1;
+  }
+  58% {
+    --reader-goal-sweep: 360deg;
+    opacity: 1;
+  }
   100% {
-    border-color: var(--reader-goal-border-rest);
-    outline-color: transparent;
-    box-shadow: none;
-  }
-  11% {
-    border-color: var(--reader-goal-celebrate-color);
-    outline-color: color-mix(
-      in srgb,
-      var(--reader-goal-celebrate-ring) 70%,
-      transparent
-    );
-    box-shadow:
-      inset 0 0 0 1px
-        color-mix(in srgb, var(--reader-goal-celebrate-ring) 25%, transparent),
-      0 0 0 1px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 55%, transparent),
-      0 0 14px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 50%, transparent),
-      0 0 28px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 26%, transparent);
-  }
-  22%,
-  74% {
-    border-color: var(--reader-goal-celebrate-bright);
-    outline-color: color-mix(
-      in srgb,
-      var(--reader-goal-celebrate-ring) 85%,
-      transparent
-    );
-    box-shadow:
-      inset 0 0 0 1px
-        color-mix(in srgb, var(--reader-goal-celebrate-ring) 32%, transparent),
-      0 0 0 1px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 65%, transparent),
-      0 0 18px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 58%, transparent),
-      0 0 34px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 30%, transparent);
+    --reader-goal-sweep: 360deg;
+    opacity: 0;
   }
 }
 
-.reader-goal-border-rest-dark {
-  --reader-goal-border-rest: rgb(255 255 255 / 0.15);
+.reader-goal-frame-fill-host {
+  isolation: isolate;
 }
 
-.reader-goal-border-rest-light {
-  --reader-goal-border-rest: rgb(212 212 216);
-}
-
-.reader-goal-border-target {
-  border-style: solid;
-  outline-width: 2px;
-  outline-style: solid;
-  outline-offset: 2px;
-  outline-color: transparent;
-}
-
-[data-goal-border-celebrate="time"] {
-  --reader-goal-celebrate-color: #38bdf8;
-  --reader-goal-celebrate-bright: #7dd3fc;
-  --reader-goal-celebrate-ring: #e0f2fe;
-}
-
-[data-goal-border-celebrate="words"] {
-  --reader-goal-celebrate-color: #fbbf24;
-  --reader-goal-celebrate-bright: #fcd34d;
-  --reader-goal-celebrate-ring: #fef3c7;
-}
-
-[data-goal-border-celebrate="lines"] {
-  --reader-goal-celebrate-color: #c084fc;
-  --reader-goal-celebrate-bright: #d8b4fe;
-  --reader-goal-celebrate-ring: #f3e8ff;
-}
-
-.reader-goal-border-celebrate-armed {
-  animation: reader-goal-border-celebrate 3.2s cubic-bezier(0.22, 1, 0.36, 1)
+.reader-goal-frame-fill-ring {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  z-index: 30;
+  overflow: visible;
+  --reader-goal-sweep: 0deg;
+  background: conic-gradient(
+    from -90deg,
+    var(--reader-goal-glow-bright) 0deg,
+    var(--reader-goal-glow-color) var(--reader-goal-sweep),
+    transparent var(--reader-goal-sweep)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: reader-goal-frame-fill-sweep 3.5s cubic-bezier(0.33, 1, 0.4, 1)
     forwards;
+}
+
+.reader-goal-frame-fill-ring--halo {
+  padding: 5px;
+  opacity: 0.75;
+  filter: blur(5px);
+}
+
+.reader-goal-frame-fill-ring--core {
+  padding: 3px;
+  filter:
+    drop-shadow(0 0 4px var(--reader-goal-glow-color))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--reader-goal-glow-color) 65%, transparent))
+    drop-shadow(0 0 26px color-mix(in srgb, var(--reader-goal-glow-color) 38%, transparent));
+}
+
+.reader-goal-frame-fill-ring[data-variant="time"] {
+  --reader-goal-glow-color: #38bdf8;
+  --reader-goal-glow-bright: #e0f2fe;
+}
+
+.reader-goal-frame-fill-ring[data-variant="words"] {
+  --reader-goal-glow-color: #fbbf24;
+  --reader-goal-glow-bright: #fef3c7;
+}
+
+.reader-goal-frame-fill-ring[data-variant="lines"] {
+  --reader-goal-glow-color: #c084fc;
+  --reader-goal-glow-bright: #f3e8ff;
 }
 
 .reader-goal-achievement-banner {
@@ -158,19 +159,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reader-goal-border-celebrate-armed {
+  .reader-goal-frame-fill-ring {
     animation: none;
-    border-color: var(--reader-goal-celebrate-bright, var(--reader-goal-celebrate-color));
-    outline-color: color-mix(
-      in srgb,
-      var(--reader-goal-celebrate-ring, var(--reader-goal-celebrate-color)) 70%,
-      transparent
-    );
-    box-shadow:
-      0 0 0 1px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 55%, transparent),
-      0 0 16px
-        color-mix(in srgb, var(--reader-goal-celebrate-color) 45%, transparent);
+    --reader-goal-sweep: 360deg;
+    opacity: 0.9;
   }
 
   .reader-goal-achievement-banner {

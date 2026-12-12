@@ -48,8 +48,8 @@ export function activeReaderDailyGoalIds(
   goals: DailyGoalsPreferences,
 ): ReaderDailyGoalId[] {
   const ids: ReaderDailyGoalId[] = [];
-  if (goals.linesEnabled) ids.push("lines");
   if (goals.wordsEnabled) ids.push("words");
+  if (goals.linesEnabled) ids.push("lines");
   if (goals.timeEnabled) ids.push("time");
   return ids;
 }

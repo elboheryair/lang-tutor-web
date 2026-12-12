@@ -257,6 +257,7 @@ export function ReaderToolbar({
         <GoalAchievementEffect
           active={goalAchievementGlow.time}
           variant="time"
+          cornerRadius={8}
           className="ml-auto shrink-0"
         >
           <ShortcutTooltip
@@ -272,10 +273,10 @@ export function ReaderToolbar({
                   ? `Session paused at ${sessionLabel}`
                   : `Pause session timer (${sessionLabel})`
               }
-              className={`reader-goal-border-target inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm tabular-nums transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm tabular-nums transition ${
                 isDark
-                  ? "reader-goal-border-rest-dark border-white/15 hover:bg-white/10"
-                  : "reader-goal-border-rest-light border-zinc-300 hover:bg-zinc-100"
+                  ? "border-white/15 hover:bg-white/10"
+                  : "border-zinc-300 hover:bg-zinc-100"
               }`}
             >
               <PauseIcon />
@@ -298,13 +299,12 @@ export function ReaderToolbar({
         <GoalAchievementEffect
           active={goalAchievementGlow.words}
           variant="words"
+          cornerRadius="pill"
           className="mt-1.5 block w-full"
         >
           <div
-            className={`reader-goal-border-target h-2 w-full overflow-hidden rounded-full border ${
-              isDark
-                ? "reader-goal-border-rest-dark border-white/15 bg-white/10"
-                : "reader-goal-border-rest-light border-zinc-300 bg-zinc-200"
+            className={`h-2 w-full overflow-hidden rounded-full ${
+              isDark ? "bg-white/10" : "bg-zinc-200"
             }`}
             role="progressbar"
             aria-valuenow={wordProgressPercent}

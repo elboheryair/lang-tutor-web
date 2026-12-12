@@ -1,58 +1,58 @@
 "use client";
 
 import type { ReaderDailyGoalId } from "@/lib/daily-goals/reader-progress";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 type GoalAchievementEffectProps = {
   active: boolean;
+  variant: ReaderDailyGoalId;
   children: ReactNode;
   className?: string;
-  variant: ReaderDailyGoalId;
+  cornerRadius?: number | "pill";
 };
 
-/** Applies a one-shot border-color celebration to `.reader-goal-border-target` children. */
+function roundedClassFor(cornerRadius: number | "pill"): string {
+  return cornerRadius === "pill" ? "rounded-full" : "rounded-lg";
+}
+
+/** Clockwise frame glow fill via border-masked conic gradient (no moving objects). */
 export function GoalAchievementEffect({
   active,
+  variant,
   children,
   className = "",
-  variant,
+  cornerRadius = 8,
 }: GoalAchievementEffectProps) {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const [runKey, setRunKey] = useState(0);
+  const rounded = roundedClassFor(cornerRadius);
 
   useEffect(() => {
-    if (!active) return;
-    const host = hostRef.current;
-    if (!host) return;
-
-    const targets = host.querySelectorAll<HTMLElement>(
-      ".reader-goal-border-target",
-    );
-
-    for (const target of targets) {
-      target.classList.remove("reader-goal-border-celebrate-armed");
-      void target.offsetWidth;
-      target.classList.add("reader-goal-border-celebrate-armed");
-    }
-  }, [active]);
-
-  useEffect(() => {
-    if (active) return;
-    const host = hostRef.current;
-    if (!host) return;
-    for (const target of host.querySelectorAll<HTMLElement>(
-      ".reader-goal-border-target",
-    )) {
-      target.classList.remove("reader-goal-border-celebrate-armed");
+    if (active) {
+      setRunKey((key) => key + 1);
     }
   }, [active]);
 
   return (
     <div
-      ref={hostRef}
-      className={className}
-      data-goal-border-celebrate={active ? variant : undefined}
+      className={`reader-goal-frame-fill-host relative overflow-visible ${className}`}
     >
       {children}
+      {active && (
+        <>
+          <span
+            key={`${runKey}-halo`}
+            aria-hidden
+            data-variant={variant}
+            className={`reader-goal-frame-fill-ring reader-goal-frame-fill-ring--halo ${rounded}`}
+          />
+          <span
+            key={`${runKey}-core`}
+            aria-hidden
+            data-variant={variant}
+            className={`reader-goal-frame-fill-ring reader-goal-frame-fill-ring--core ${rounded}`}
+          />
+        </>
+      )}
     </div>
   );
 }

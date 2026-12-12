@@ -1,4 +1,7 @@
-import { formatPracticeDuration } from "@/lib/analytics/activity-date";
+import {
+  formatPracticeDuration,
+  normalizePracticeSeconds,
+} from "@/lib/analytics/activity-date";
 import type { DailyReadingMetrics } from "@/lib/analytics/types";
 import type { DailyGoalsPreferences } from "@/lib/daily-goals/preferences";
 import {
@@ -71,16 +74,18 @@ function metricStatusForDay(
         currentLabel: metrics.wordsRead.toLocaleString(),
         targetLabel: goals.wordsTarget.toLocaleString(),
       };
-    case "time":
+    case "time": {
+      const practiceSeconds = normalizePracticeSeconds(metrics.practiceSeconds);
       return {
         id,
         label: GOAL_LABELS.time,
         met,
-        current: metrics.practiceSeconds,
+        current: practiceSeconds,
         target: goals.timeTargetMinutes * 60,
-        currentLabel: formatPracticeDuration(metrics.practiceSeconds),
+        currentLabel: formatPracticeDuration(practiceSeconds),
         targetLabel: `${goals.timeTargetMinutes} min`,
       };
+    }
   }
 }
 

@@ -45,11 +45,14 @@ export async function updateProfile(
 
   const showHomeGoalCalendar =
     formData.get("show_home_goal_calendar") === "true";
+  const showHomeDailyGoalProgress =
+    formData.get("show_home_daily_goal_progress") === "true";
 
   const result = await saveProfileFields(user.id, {
     nickname,
     interfaceLanguage: interfaceLanguageRaw,
     showHomeGoalCalendar,
+    showHomeDailyGoalProgress,
   });
 
   if (!result.ok) {

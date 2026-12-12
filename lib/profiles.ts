@@ -10,6 +10,7 @@ export type Profile = {
   selected_language: string | null;
   interface_language: string;
   show_home_goal_calendar: boolean;
+  show_home_daily_goal_progress: boolean;
   updated_at: string;
 };
 
@@ -18,7 +19,7 @@ export async function getProfileForUser(userId: string): Promise<Profile | null>
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "id, nickname, selected_language, interface_language, show_home_goal_calendar, updated_at",
+      "id, nickname, selected_language, interface_language, show_home_goal_calendar, show_home_daily_goal_progress, updated_at",
     )
     .eq("id", userId)
     .maybeSingle();
@@ -36,6 +37,7 @@ export async function getProfileForUser(userId: string): Promise<Profile | null>
     ...data,
     interface_language: data.interface_language ?? "en",
     show_home_goal_calendar: data.show_home_goal_calendar ?? true,
+    show_home_daily_goal_progress: data.show_home_daily_goal_progress ?? true,
   };
 }
 
@@ -44,6 +46,13 @@ export function getShowHomeGoalCalendarFromProfile(
 ): boolean {
   if (!profile) return true;
   return profile.show_home_goal_calendar !== false;
+}
+
+export function getShowHomeDailyGoalProgressFromProfile(
+  profile: Pick<Profile, "show_home_daily_goal_progress"> | null | undefined,
+): boolean {
+  if (!profile) return true;
+  return profile.show_home_daily_goal_progress !== false;
 }
 
 export function getInterfaceLanguageFromProfile(
@@ -58,6 +67,7 @@ export async function saveProfileFields(
     nickname: string;
     interfaceLanguage: UiLanguageCode;
     showHomeGoalCalendar: boolean;
+    showHomeDailyGoalProgress: boolean;
   },
 ): Promise<
   | {
@@ -65,6 +75,7 @@ export async function saveProfileFields(
       nickname: string;
       interfaceLanguage: UiLanguageCode;
       showHomeGoalCalendar: boolean;
+      showHomeDailyGoalProgress: boolean;
     }
   | { ok: false; error: string }
 > {
@@ -77,10 +88,13 @@ export async function saveProfileFields(
         nickname: fields.nickname,
         interface_language: fields.interfaceLanguage,
         show_home_goal_calendar: fields.showHomeGoalCalendar,
+        show_home_daily_goal_progress: fields.showHomeDailyGoalProgress,
       },
       { onConflict: "id" },
     )
-    .select("nickname, interface_language, show_home_goal_calendar")
+    .select(
+      "nickname, interface_language, show_home_goal_calendar, show_home_daily_goal_progress",
+    )
     .single();
 
   if (error) {
@@ -96,6 +110,7 @@ export async function saveProfileFields(
     nickname: data.nickname,
     interfaceLanguage: normalizeUiLanguage(data.interface_language),
     showHomeGoalCalendar: data.show_home_goal_calendar ?? true,
+    showHomeDailyGoalProgress: data.show_home_daily_goal_progress ?? true,
   };
 }
 

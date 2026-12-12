@@ -4,8 +4,18 @@ import { DailyGoalsWellness } from "@/components/daily-goals-wellness";
 import { DashboardHomeColumns } from "@/components/dashboard-home-columns";
 import { LanguageSelector } from "@/components/language-selector";
 import { getCommunityWordsReadWeek } from "@/lib/community-stats";
-import { listDailyReadingMetrics } from "@/lib/analytics/daily-stats";
-import { buildHomeGoalCalendarDayStatuses } from "@/lib/daily-goals/day-status";
+import { localActivityDate } from "@/lib/analytics/activity-date";
+import {
+  getDailyReadingMetricsForDate,
+  listDailyReadingMetrics,
+} from "@/lib/analytics/daily-stats";
+import { buildHomeDailyGoalProgressRows } from "@/lib/daily-goals/home-daily-goal-progress";
+import { activeReaderDailyGoalIds } from "@/lib/daily-goals/reader-progress";
+import { HomeDailyGoalProgress } from "@/components/home-daily-goal-progress";
+import {
+  buildHomeGoalCalendarDayStatuses,
+  emptyDailyMetricsForDate,
+} from "@/lib/daily-goals/day-status";
 import {
   currentMonthStart,
   earliestViewableMonthStart,
@@ -22,6 +32,7 @@ import {
 } from "@/lib/languages";
 import {
   getProfileForUser,
+  getShowHomeDailyGoalProgressFromProfile,
   getShowHomeGoalCalendarFromProfile,
 } from "@/lib/profiles";
 import { Suspense } from "react";
@@ -45,6 +56,10 @@ async function DashboardContent() {
   const dailyGoalsPreferences = await getDailyGoalsPreferences(user.id);
   const normalizedGoals = normalizeDailyGoalsPreferences(dailyGoalsPreferences);
   const showHomeGoalCalendar = getShowHomeGoalCalendarFromProfile(profile);
+  const showHomeDailyGoalProgress =
+    getShowHomeDailyGoalProgressFromProfile(profile);
+  const hasActiveDailyGoals =
+    activeReaderDailyGoalIds(normalizedGoals).length > 0;
 
   const signupMonthStart = earliestViewableMonthStart(user.created_at);
   const latestMonthStart = currentMonthStart();
@@ -63,6 +78,21 @@ async function DashboardContent() {
       normalizedGoals,
     );
   }
+
+  const todayActivityDate = localActivityDate();
+  const dailyGoalProgressRows =
+    showHomeDailyGoalProgress && hasActiveDailyGoals
+      ? buildHomeDailyGoalProgressRows(
+          initialLanguageCode != null
+            ? await getDailyReadingMetricsForDate(
+                user.id,
+                initialLanguageCode,
+                todayActivityDate,
+              )
+            : emptyDailyMetricsForDate(todayActivityDate),
+          normalizedGoals,
+        )
+      : [];
 
   return (
     <>
@@ -97,6 +127,13 @@ async function DashboardContent() {
           languageCode={initialLanguageCode}
           earliestMonthStart={signupMonthStart}
           latestMonthStart={latestMonthStart}
+        />
+      ) : null}
+      {showHomeDailyGoalProgress && hasActiveDailyGoals ? (
+        <HomeDailyGoalProgress
+          rows={dailyGoalProgressRows}
+          languageSelected={initialLanguageCode != null}
+          className={showHomeGoalCalendar ? "mt-6" : "mt-10"}
         />
       ) : null}
       <DailyGoalsWellness initialPreferences={dailyGoalsPreferences} />

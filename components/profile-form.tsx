@@ -17,12 +17,14 @@ type ProfileFormProps = {
   initialNickname: string;
   initialInterfaceLanguage: UiLanguageCode;
   initialShowHomeGoalCalendar: boolean;
+  initialShowHomeDailyGoalProgress: boolean;
 };
 
 export function ProfileForm({
   initialNickname,
   initialInterfaceLanguage,
   initialShowHomeGoalCalendar,
+  initialShowHomeDailyGoalProgress,
 }: ProfileFormProps) {
   const router = useRouter();
   const selectId = useId();
@@ -39,7 +41,7 @@ export function ProfileForm({
 
   return (
     <form
-      key={`${initialNickname}-${initialInterfaceLanguage}-${initialShowHomeGoalCalendar}`}
+      key={`${initialNickname}-${initialInterfaceLanguage}-${initialShowHomeGoalCalendar}-${initialShowHomeDailyGoalProgress}`}
       action={formAction}
       className="mt-8 max-w-md space-y-4"
     >
@@ -102,6 +104,27 @@ export function ProfileForm({
             </span>
             <span className="mt-1 block text-xs leading-relaxed text-zinc-500">
               Displays your monthly daily-goal progress on the home dashboard.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      <div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-zinc-950/40 px-3.5 py-3">
+          <input
+            type="checkbox"
+            name="show_home_daily_goal_progress"
+            value="true"
+            defaultChecked={initialShowHomeDailyGoalProgress}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-500 accent-indigo-500"
+          />
+          <span>
+            <span className="block text-sm font-medium text-zinc-200">
+              Show daily goal progress bars on home
+            </span>
+            <span className="mt-1 block text-xs leading-relaxed text-zinc-500">
+              Displays today&apos;s progress toward each active daily goal below
+              the calendar.
             </span>
           </span>
         </label>

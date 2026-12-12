@@ -79,6 +79,7 @@ export function HighlightOptionsControl({
       <GoalAchievementEffect
         active={achievementActive}
         variant="lines"
+        cornerRadius={8}
       >
         <ShortcutTooltip label="Line styling" isDark={isDark}>
           <button
@@ -88,7 +89,7 @@ export function HighlightOptionsControl({
             aria-expanded={open}
             aria-controls={`${menuId}-panel`}
             onClick={() => setOpen((prev) => !prev)}
-            className={`reader-goal-border-target ${isDark ? "reader-goal-border-rest-dark" : "reader-goal-border-rest-light"} ${selectTriggerClass} inline-flex min-w-[10.5rem] items-center justify-between gap-2 text-left`}
+            className={`${selectTriggerClass} inline-flex min-w-[10.5rem] items-center justify-between gap-2 text-left`}
           >
             <span className="truncate">
               <span className="font-medium">Line styling</span>
