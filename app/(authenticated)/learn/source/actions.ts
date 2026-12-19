@@ -157,6 +157,7 @@ export async function deleteSavedDocument(
   }
 
   revalidatePath("/learn/source");
+  revalidatePath("/dashboard");
   return { ok: true };
 }
 

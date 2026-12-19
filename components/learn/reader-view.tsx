@@ -589,6 +589,8 @@ export function ReaderView({
 
       <RecordLineDialog
         open={recordOpen}
+        expectedLine={lines[currentLineIndex] ?? ""}
+        languageCode={languageCode}
         onCancel={() => setRecordOpen(false)}
         onNo={() => setRecordOpen(false)}
         onYes={handleRecordYes}

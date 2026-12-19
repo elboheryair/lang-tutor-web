@@ -17,9 +17,8 @@ import {
   type ReaderDailyGoalTotals,
 } from "@/lib/daily-goals/reader-progress";
 import type { SessionSyncSnapshot } from "@/lib/analytics/session-deltas";
+import { READER_GOAL_EFFECT_MS } from "@/lib/daily-goals/reader-goal-effect-duration";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-const EFFECT_MS = 3_500;
 
 export type ReaderGoalAchievementGlow = Record<ReaderDailyGoalId, boolean>;
 
@@ -108,7 +107,7 @@ export function useReaderDailyGoalAchievements({
       glowTimersRef.current[id] = window.setTimeout(() => {
         setGlow((prev) => ({ ...prev, [id]: false }));
         delete glowTimersRef.current[id];
-      }, EFFECT_MS);
+      }, READER_GOAL_EFFECT_MS);
     }
   }, []);
 
@@ -120,7 +119,7 @@ export function useReaderDailyGoalAchievements({
     bannerTimerRef.current = window.setTimeout(() => {
       setBanner(null);
       bannerTimerRef.current = null;
-    }, EFFECT_MS);
+    }, READER_GOAL_EFFECT_MS);
   }, []);
 
   useEffect(() => {

@@ -51,6 +51,10 @@ body {
   }
 }
 
+:root {
+  --reader-goal-effect-duration: 3.5s;
+}
+
 @keyframes reader-goal-banner-in-out {
   0% {
     opacity: 0;
@@ -81,11 +85,11 @@ body {
     --reader-goal-sweep: 0deg;
     opacity: 0;
   }
-  5% {
+  4% {
     opacity: 1;
     --reader-goal-sweep: 0deg;
   }
-  30% {
+  52% {
     --reader-goal-sweep: 360deg;
     opacity: 1;
   }
@@ -121,8 +125,8 @@ body {
     linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: reader-goal-frame-fill-sweep 3.5s cubic-bezier(0.33, 1, 0.4, 1)
-    forwards;
+  animation: reader-goal-frame-fill-sweep var(--reader-goal-effect-duration)
+    cubic-bezier(0.33, 1, 0.4, 1) forwards;
 }
 
 .reader-goal-frame-fill-ring--halo {
@@ -155,7 +159,8 @@ body {
 }
 
 .reader-goal-achievement-banner {
-  animation: reader-goal-banner-in-out 3.5s ease-in-out forwards;
+  animation: reader-goal-banner-in-out var(--reader-goal-effect-duration)
+    ease-in-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

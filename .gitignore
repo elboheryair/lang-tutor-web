@@ -20,6 +20,9 @@
 # production
 /build
 
+# local vosk speech models (see public/speech-models/README.md)
+/public/speech-models/*.tar.gz
+
 # misc
 .DS_Store
 *.pem

@@ -1,37 +1,48 @@
 "use server";
 
+import {
+  getDailyGoalsPreferences,
+  upsertDailyGoalsPreferences,
+} from "@/lib/daily-goals/goals-preferences";
+import { normalizeDailyGoalsPreferences } from "@/lib/daily-goals/preferences";
 import { saveProfileFields } from "@/lib/profiles";
-import { isUiLanguageCode } from "@/lib/ui-language";
+import { isUiLanguageCode, type UiLanguageCode } from "@/lib/ui-language";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
-export type ProfileFormState = {
-  error?: string;
-  success?: boolean;
+export type SavePreferencesInput = {
+  nickname: string;
+  interfaceLanguage: UiLanguageCode;
+  showHomeGoalCalendar: boolean;
+  showHomeDailyGoalProgress: boolean;
+  eyeBreakEnabled: boolean;
+  eyeBreakMinutes: number;
 };
 
-export async function updateProfile(
-  _prev: ProfileFormState,
-  formData: FormData,
-): Promise<ProfileFormState> {
+export type SavePreferencesResult = {
+  ok: boolean;
+  error?: string;
+};
+
+export async function savePreferences(
+  input: SavePreferencesInput,
+): Promise<SavePreferencesResult> {
   await connection();
 
-  const nickname = (formData.get("nickname") as string | null)?.trim() ?? "";
-  const interfaceLanguageRaw =
-    (formData.get("interface_language") as string | null)?.trim() ?? "en";
+  const nickname = input.nickname.trim();
 
   if (!nickname) {
-    return { error: "Nickname is required." };
+    return { ok: false, error: "Nickname is required." };
   }
 
   if (nickname.length > 64) {
-    return { error: "Nickname must be 64 characters or fewer." };
+    return { ok: false, error: "Nickname must be 64 characters or fewer." };
   }
 
-  if (!isUiLanguageCode(interfaceLanguageRaw)) {
-    return { error: "Choose a valid interface language." };
+  if (!isUiLanguageCode(input.interfaceLanguage)) {
+    return { ok: false, error: "Choose a valid interface language." };
   }
 
   const supabase = await createClient();
@@ -43,23 +54,34 @@ export async function updateProfile(
     redirect("/");
   }
 
-  const showHomeGoalCalendar =
-    formData.get("show_home_goal_calendar") === "true";
-  const showHomeDailyGoalProgress =
-    formData.get("show_home_daily_goal_progress") === "true";
-
-  const result = await saveProfileFields(user.id, {
+  const profileResult = await saveProfileFields(user.id, {
     nickname,
-    interfaceLanguage: interfaceLanguageRaw,
-    showHomeGoalCalendar,
-    showHomeDailyGoalProgress,
+    interfaceLanguage: input.interfaceLanguage,
+    showHomeGoalCalendar: input.showHomeGoalCalendar,
+    showHomeDailyGoalProgress: input.showHomeDailyGoalProgress,
   });
 
-  if (!result.ok) {
-    return { error: result.error };
+  if (!profileResult.ok) {
+    return { ok: false, error: profileResult.error };
+  }
+
+  const currentGoals = await getDailyGoalsPreferences(user.id);
+  const goalsResult = await upsertDailyGoalsPreferences(
+    user.id,
+    normalizeDailyGoalsPreferences({
+      ...currentGoals,
+      eyeBreakEnabled: input.eyeBreakEnabled,
+      eyeBreakMinutes: input.eyeBreakMinutes,
+    }),
+  );
+
+  if (!goalsResult.ok) {
+    return { ok: false, error: goalsResult.error };
   }
 
   revalidatePath("/dashboard", "layout");
+  revalidatePath("/dashboard");
   revalidatePath("/profile");
-  return { success: true };
+  revalidatePath("/learn/reader");
+  return { ok: true };
 }

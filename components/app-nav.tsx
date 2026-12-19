@@ -9,7 +9,7 @@ const links = [
   { href: "/dashboard", label: "Home" },
   { href: "/learn/source", label: "Sources" },
   { href: "/analytics", label: "Analytics" },
-  { href: "/profile", label: "Edit profile" },
+  { href: "/profile", label: "Preferences" },
 ] as const;
 
 function NavLink({

@@ -92,6 +92,7 @@ export async function saveDailyGoalsPreferences(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/profile");
   revalidatePath("/learn/reader");
   return { ok: true };
 }
